@@ -57,7 +57,11 @@ class OnboardingFlowTest extends TestCase
         $user=User::factory()->create();
         Profile::create(['user_id'=>$user->id,'display_name'=>$user->name,'slug'=>'resume-test']);
         $this->actingAs($user)->postJson(route('onboarding.message'),['content'=>'Resume Studio','step'=>0])->assertOk();
-        $this->actingAs($user)->get(route('onboarding'))->assertOk()->assertSee('data-step="1"',false)->assertSee('Resume Studio');
+        $this->actingAs($user)->get(route('onboarding'))
+            ->assertOk()
+            ->assertSee('Build your public page.')
+            ->assertSee('Link name 1')
+            ->assertSee('Resume Studio');
     }
 
     public function test_authenticated_user_can_log_out(): void

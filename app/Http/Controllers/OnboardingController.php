@@ -27,9 +27,14 @@ class OnboardingController extends Controller
         $messages=$request->user()->onboardingMessages()->oldest()->get();
         $answered=$messages->where('role','user')->pluck('step')->unique();
         $nextStep=collect(range(0,6))->first(fn($step)=>!$answered->contains($step)) ?? 6;
+        $profile=$request->user()->profile()->with('links')->firstOrFail();
+        $linkRows=$profile->links->where('type','!=','phone')->take(4)->map(fn($link)=>['title'=>(string)$link->title,'url'=>(string)$link->url])->values()->all();
+        while(count($linkRows)<4)$linkRows[]=['title'=>'','url'=>''];
         return view('pages.onboarding', [
             'messages'=>$messages,
-            'profile'=>$request->user()->profile()->with('links')->firstOrFail(),
+            'profile'=>$profile,
+            'linkRows'=>$linkRows,
+            'socialRows'=>(array)($profile->socials??[]),
             'nextStep'=>$nextStep,
             'complete'=>$answered->contains(6),
         ]);
