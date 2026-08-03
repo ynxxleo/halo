@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Reset password — Halo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body><div class="page-preloader" aria-hidden="true"><div class="preloader-inner"><span class="preloader-brand"><i>h</i> halo</span><span class="preloader-line"></span></div></div>
+  <main class="auth-page">
+    <section class="auth-art"><img src="assets/halo-loop.png" alt=""><div class="auth-quote"><h2>We’ll get you<br>back into orbit.</h2></div></section>
+    <section class="auth-main">
+      <a class="app-brand" href="index.html"><i>h</i> halo</a>
+      <div class="auth-box">
+        <a href="login.html">← Back to login</a>
+        <h1 style="margin-top:30px">Reset your password.</h1>
+        <p>Enter your account email and we’ll send you a secure reset link.</p>
+        <form onsubmit="event.preventDefault();this.innerHTML='<div class=&quot;empty-state&quot;><i>✉</i><h2>Check your inbox</h2><p>If an account exists for that email, a reset link is on its way.</p><a class=&quot;primary-btn wide&quot; href=&quot;login.html&quot;>Return to login</a></div>'">
+          <div class="form-field"><label for="email">Email</label><input id="email" type="email" placeholder="you@example.com" required></div>
+          <button class="primary-btn wide" type="submit">Send reset link ↗</button>
+        </form>
+      </div>
+    </section>
+  </main>
+<script src="theme.js"></script></body>
+</html>

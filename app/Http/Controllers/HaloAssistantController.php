@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\HaloAssistantMessage;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Illuminate\View\View;
+
+class HaloAssistantController extends Controller
+{
+    public function show(Request $request):View
+    {
+        return view('pages.halo-ai',[
+            'messages'=>$request->user()->haloAssistantMessages()->oldest()->limit(100)->get(),
+            'aiConfigured'=>filled(config('services.openai.key')),
+        ]);
+    }
+
+    public function message(Request $request):JsonResponse
+    {
+        $data=$request->validate(['content'=>['required','string','max:3000']]);
+        $user=$request->user();
+        HaloAssistantMessage::create(['user_id'=>$user->id,'role'=>'user','content'=>$data['content']]);
+        $context=$this->accountContext($user);
+        $isTransactionDocument=$this->isTransactionDocumentRequest($data['content']);
+        $accountAction=$this->handleAccountAction($user,$data['content']);
+        $reply=$accountAction
+            ?? ($isTransactionDocument
+            ? 'Of course — I’ve prepared your complete transaction report as a CSV file. It includes only orders from your Halo account, and you can open it in Excel or Google Sheets.'
+            : ($this->todaySalesReply($data['content'],$context) ?? $this->openAIReply($user,$data['content'],$context)));
+        HaloAssistantMessage::create(['user_id'=>$user->id,'role'=>'assistant','content'=>$reply,'model'=>config('services.openai.model'),'metadata'=>['context_generated_at'=>now()->toIso8601String()]]);
+        return response()->json(['reply'=>$reply,'attachment'=>$isTransactionDocument?[
+            'url'=>route('halo-ai.transactions'),
+            'label'=>'Download transaction report',
+            'filename'=>'halo-transactions-'.now()->format('Y-m-d').'.csv',
+        ]:null]);
+    }
+
+    public function transactions(Request $request):StreamedResponse
+    {
+        $filename='halo-transactions-'.now()->format('Y-m-d').'.csv';
+        $orders=$request->user()->sales()->with('items')->latest()->get();
+        return response()->streamDownload(function() use($orders){
+            $stream=fopen('php://output','w');
+            fputcsv($stream,['Order','Date','Customer email','Status','Payment status','Fulfilment','Products','Subtotal (NGN)','Tax (NGN)','Shipping (NGN)','Total (NGN)']);
+            foreach($orders as $order)fputcsv($stream,[
+                $order->number,$order->created_at?->format('Y-m-d H:i:s'),$order->email,
+                ucfirst($order->status),ucfirst($order->payment_status),ucfirst($order->fulfillment_status),
+                $order->items->map(fn($item)=>$item->name.' × '.$item->quantity)->join('; '),
+                $order->subtotal,$order->tax,$order->shipping,$order->total,
+            ]);
+            fclose($stream);
+        },$filename,['Content-Type'=>'text/csv; charset=UTF-8']);
+    }
+
+    private function accountContext($user):array
+    {
+        $todayStart=now()->startOfDay();
+        $todaySales=$user->sales()->where('created_at','>=',$todayStart);
+        $topProduct=$user->sales()->join('order_items','orders.id','=','order_items.order_id')
+            ->select('order_items.name',DB::raw('SUM(order_items.quantity) as units'),DB::raw('SUM(order_items.total) as revenue'))
+            ->groupBy('order_items.name')->orderByDesc('units')->first();
+        return [
+            'account_name'=>$user->name,'plan'=>$user->plan,
+            'profile_views'=>(int)$user->profile->view_count,
+            'link_clicks'=>(int)$user->profile->links()->sum('click_count')+(int)$user->profile->bio_click_count,
+            'subscribers'=>$user->subscribers()->count(),
+            'products'=>$user->products()->count(),
+            'orders'=>$user->sales()->count(),
+            'paid_revenue_ngn'=>(int)$user->sales()->where('payment_status','paid')->sum('total'),
+            'pending_revenue_ngn'=>(int)$user->sales()->where('payment_status','pending')->sum('total'),
+            'top_product'=>$topProduct?['name'=>$topProduct->name,'units'=>(int)$topProduct->units,'revenue_ngn'=>(int)$topProduct->revenue]:null,
+            'contactless_taps'=>(int)$user->cards()->sum('tap_count'),
+            'today'=>[
+                'date'=>now()->toDateString(),
+                'orders'=>(clone $todaySales)->count(),
+                'paid_orders'=>(clone $todaySales)->where('payment_status','paid')->count(),
+                'paid_revenue_ngn'=>(int)(clone $todaySales)->where('payment_status','paid')->sum('total'),
+                'pending_orders'=>(clone $todaySales)->where('payment_status','pending')->count(),
+                'pending_revenue_ngn'=>(int)(clone $todaySales)->where('payment_status','pending')->sum('total'),
+            ],
+            'product_catalog'=>$user->products()->where('is_active',true)->orderBy('name')->limit(20)->get(['name','description','type','price','stock'])->map(fn($product)=>[
+                'name'=>$product->name,'description'=>$product->description,'type'=>$product->type,
+                'price_ngn'=>(int)$product->price,'stock'=>$product->stock,
+            ])->all(),
+            'social_accounts'=>$user->profile->socials??[],
+        ];
+    }
+
+    private function handleAccountAction($user,string $question):?string
+    {
+        if(!preg_match('/\b(?:change|update|set|replace)\s+(?:my\s+)?(x|twitter|instagram|tiktok|linkedin|youtube|facebook)(?:\s+(?:profile|account))?\s+link\s+(?:to|as)\s+(https?:\/\/\S+)/i',$question,$matches))return null;
+        $platform=strtolower($matches[1]);
+        $platform=$platform==='twitter'?'x':$platform;
+        $url=rtrim($matches[2]," \t\n\r\0\x0B.,;!?)]}");
+        if(!filter_var($url,FILTER_VALIDATE_URL)||!in_array(parse_url($url,PHP_URL_SCHEME),['http','https'],true)){
+            return 'I couldn’t update that link because the URL does not look valid. Please send the full address beginning with `https://`.';
+        }
+        $profile=$user->profile;
+        $socials=$profile->socials??[];
+        $previous=$socials[$platform]??null;
+        $socials[$platform]=$url;
+        $profile->update(['socials'=>$socials]);
+        $label=['x'=>'X / Twitter','linkedin'=>'LinkedIn','tiktok'=>'TikTok','youtube'=>'YouTube','facebook'=>'Facebook','instagram'=>'Instagram'][$platform];
+        return $previous
+            ? "Done — I updated your **{$label} link** from `{$previous}` to `{$url}`. The change is now live anywhere your social accounts are shown."
+            : "Done — I added `{$url}` as your **{$label} link**. The change is now live anywhere your social accounts are shown.";
+    }
+
+    private function todaySalesReply(string $question,array $context):?string
+    {
+        $q=strtolower($question);
+        if(!str_contains($q,'today')||(!str_contains($q,'sale')&&!str_contains($q,'order')&&!str_contains($q,'made')))return null;
+        $today=$context['today'];
+        if($today['orders']===0)return "You haven’t received any orders today yet. Your paid revenue for today is **₦0**. I’ll use new order records as soon as they arrive.";
+        $summary="Yes — you received **".number_format($today['orders'])." ".str('order')->plural($today['orders'])." today**.";
+        $details=[];
+        $details[]="**Paid:** ".number_format($today['paid_orders'])." ".str('order')->plural($today['paid_orders']).", worth **₦".number_format($today['paid_revenue_ngn'])."**";
+        if($today['pending_orders']>0)$details[]="**Pending:** ".number_format($today['pending_orders'])." ".str('order')->plural($today['pending_orders']).", worth **₦".number_format($today['pending_revenue_ngn'])."**";
+        return $summary."\n\n- ".implode("\n- ",$details);
+    }
+
+    private function openAIReply($user,string $question,array $context):string
+    {
+        if(!config('services.openai.key'))return $this->localReply($question,$context);
+        $history=$user->haloAssistantMessages()->latest()->limit(12)->get()->reverse()->map(fn($m)=>['role'=>$m->role,'content'=>$m->content])->values()->all();
+        try{
+            $response=Http::withToken(config('services.openai.key'))->acceptJson()->timeout(45)->retry(2,500)->post('https://api.openai.com/v1/responses',[
+                'model'=>config('services.openai.model','gpt-5.6-luna'),
+                'instructions'=>'You are Halo, a warm, capable and thoughtful assistant for creator businesses. Speak naturally, politely, and with quiet confidence—never robotic or overly enthusiastic. Address the user by first name when it feels natural. Answer account questions only from the supplied account snapshot; never invent revenue, sales, customers, or performance. Clearly distinguish account facts from recommendations. For growth questions, give practical, ethical experiments tailored to the available data and never promise virality. Use Nigerian naira for money. Keep private data private. If a request is unclear, ask one helpful follow-up question. Keep answers easy to scan and usually under 250 words. Format longer answers in clean Markdown: begin with one short summary sentence, use short headings only when helpful, put each numbered or bulleted item on its own line, leave a blank line between sections, and never place an entire list in one paragraph. Do not use tables unless the user asks for one.',
+                'input'=>array_merge([['role'=>'developer','content'=>'Current account snapshot: '.json_encode($context)]],$history,[['role'=>'user','content'=>$question]]),
+                'reasoning'=>['effort'=>'low'],'text'=>['verbosity'=>'medium'],
+                'safety_identifier'=>hash('sha256','halo-user-'.$user->id),
+            ])->throw()->json();
+            if($reply=$this->extractOutputText($response))return $reply;
+            Log::warning('Halo AI returned no output text',['user_id'=>$user->id,'response_id'=>$response['id']??null]);
+        }catch(\Throwable $exception){
+            Log::warning('Halo AI request failed',['user_id'=>$user->id,'error'=>$exception->getMessage()]);
+        }
+        return 'I’m sorry — I couldn’t reach my full analysis service just now. I can still help with your live Halo data: '.$this->localReply($question,$context);
+    }
+
+    private function extractOutputText(array $response):?string
+    {
+        if(filled($response['output_text']??null))return trim($response['output_text']);
+        foreach($response['output']??[] as $item)foreach($item['content']??[] as $content)
+            if(($content['type']??null)==='output_text'&&filled($content['text']??null))return trim($content['text']);
+        return null;
+    }
+
+    private function isTransactionDocumentRequest(string $question):bool
+    {
+        $q=strtolower($question);
+        return (str_contains($q,'transaction')||str_contains($q,'order'))
+            &&(str_contains($q,'document')||str_contains($q,'report')||str_contains($q,'export')||str_contains($q,'download'));
+    }
+
+    private function localReply(string $question,array $c):string
+    {
+        $q=strtolower($question);
+        if(str_contains($q,'made')||str_contains($q,'revenue')||str_contains($q,'earn'))return 'You have ₦'.number_format($c['paid_revenue_ngn']).' in paid revenue and ₦'.number_format($c['pending_revenue_ngn']).' pending across '.number_format($c['orders']).' orders.';
+        if(str_contains($q,'sold')||str_contains($q,'top product'))return $c['top_product']?'Your most-sold product is '.$c['top_product']['name'].' with '.number_format($c['top_product']['units']).' units and ₦'.number_format($c['top_product']['revenue_ngn']).' in recorded revenue.':'You do not have enough order data to identify a most-sold product yet.';
+        if(str_contains($q,'viral')||str_contains($q,'grow'))return 'No one can guarantee virality. Based on your current '.number_format($c['profile_views']).' views and '.number_format($c['link_clicks']).' clicks, test one clear content promise, publish consistently, lead with your strongest product or link, and compare click rate weekly.';
+        if(preg_match('/\b(hello|hi|hey)\b/',$q))return 'Hello! It’s lovely to hear from you. I can help you understand your revenue, orders, products, audience, links, and Contactless activity. What would you like to look at first?';
+        return 'I’d be happy to help. Your account currently has '.number_format($c['profile_views']).' profile views, '.number_format($c['link_clicks']).' link clicks, '.number_format($c['subscribers']).' subscribers, and '.number_format($c['orders']).' orders. You can ask me about revenue, your most-sold product, audience growth, links, or Contactless taps.';
+    }
+}

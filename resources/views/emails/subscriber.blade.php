@@ -1,0 +1,1 @@
+@extends('emails.layout') @section('content')<p style="color:#754ee8;font-weight:700">NEW CONNECTION</p><h1 style="font-size:36px">{{ $creator ? 'Your audience grew.' : 'You’re subscribed.' }}</h1><p style="line-height:1.7">{{ $creator ? $subscriber->email.' subscribed through your Halo page.' : 'You’ll now receive updates from '.$profile->display_name.'.' }}</p>@endsection
