@@ -1,0 +1,1 @@
+@include('errors.template',['status'=>400,'label'=>'Bad request','headline'=>'That request lost its shape.','message'=>'Halo could not understand that request. Check the information you entered and try again.'])

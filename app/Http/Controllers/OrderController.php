@@ -8,7 +8,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use App\Mail\HaloMail;
+use App\Models\OrderItem;
 
 class OrderController extends Controller
 {
@@ -30,7 +32,26 @@ class OrderController extends Controller
         return redirect()->route('order.success',$order);
     }
     public function success(Request $request,Order $order){
-        abort_unless($request->user()?->id===$order->customer_id || $request->session()->get('recent_order_id')===$order->id,403);
+        $this->authorizeCustomer($request,$order);
+        $order->load(['items.product','seller.profile']);
         return view('pages.order-success',compact('order'));
+    }
+    public function receipt(Request $request,Order $order){
+        $this->authorizeCustomer($request,$order);
+        $order->load(['items.product','seller.profile']);
+        return response(view('pages.order-receipt',compact('order')))
+            ->header('Content-Type','text/html; charset=UTF-8')
+            ->header('Content-Disposition','attachment; filename="receipt-'.$order->number.'.html"');
+    }
+    public function download(Request $request,Order $order,OrderItem $item){
+        $this->authorizeCustomer($request,$order);
+        abort_unless($item->order_id===$order->id,404);
+        $product=$item->product;
+        abort_unless($product && $product->type==='digital' && filled($product->file_path),404);
+        abort_unless(Storage::exists($product->file_path),404);
+        return Storage::download($product->file_path);
+    }
+    private function authorizeCustomer(Request $request,Order $order):void{
+        abort_unless($request->user()?->id===$order->customer_id || $request->session()->get('recent_order_id')===$order->id,403);
     }
 }

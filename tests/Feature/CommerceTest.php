@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CommerceTest extends TestCase
@@ -44,5 +45,37 @@ class CommerceTest extends TestCase
         $profile=Profile::create(['user_id'=>$other->id,'display_name'=>'Other','slug'=>'other','is_published'=>true]);
         $product=Product::create(['user_id'=>$seller->id,'name'=>'Private','slug'=>'private','type'=>'digital','price'=>100,'status'=>'active','is_active'=>true]);
         $this->get('/h/'.$profile->slug.'/shop/'.$product->slug)->assertNotFound();
+    }
+
+    public function test_physical_order_has_receipt_and_real_seller_link_without_file_download():void
+    {
+        $seller=User::factory()->create();
+        $profile=Profile::create(['user_id'=>$seller->id,'display_name'=>'Leo Kings','slug'=>'leo-kings','is_published'=>true]);
+        $product=Product::create(['user_id'=>$seller->id,'name'=>'Halo Card','slug'=>'halo-card','type'=>'physical','price'=>18500,'stock'=>4,'status'=>'active','is_active'=>true]);
+        $this->post(route('orders.store'),['product_id'=>$product->id,'quantity'=>1,'email'=>'buyer@example.com','name'=>'Buyer','address'=>'Lagos']);
+        $order=\App\Models\Order::firstOrFail();
+
+        $this->get(route('order.success',$order))->assertOk()
+            ->assertSee('#'.$order->number)
+            ->assertSee('Halo Card')
+            ->assertSee('Download receipt')
+            ->assertSee('Back to Leo Kings’'.'s Halo',false)
+            ->assertDontSee('Download Halo Card');
+        $this->get(route('order.receipt',$order))->assertOk()->assertDownload('receipt-'.$order->number.'.html');
+    }
+
+    public function test_only_purchased_digital_files_can_be_downloaded():void
+    {
+        Storage::fake();
+        Storage::put('products/files/guide.pdf','guide contents');
+        $seller=User::factory()->create();
+        Profile::create(['user_id'=>$seller->id,'display_name'=>'Kemi Shop','slug'=>'kemi-downloads','is_published'=>true]);
+        $product=Product::create(['user_id'=>$seller->id,'name'=>'Brand Guide','slug'=>'brand-guide-file','type'=>'digital','price'=>12500,'file_path'=>'products/files/guide.pdf','status'=>'active','is_active'=>true]);
+        $this->post(route('orders.store'),['product_id'=>$product->id,'quantity'=>1,'email'=>'buyer@example.com','name'=>'Buyer']);
+        $order=\App\Models\Order::firstOrFail();
+        $item=$order->items()->firstOrFail();
+
+        $this->get(route('order.success',$order))->assertOk()->assertSee('Download Brand Guide');
+        $this->get(route('order.download',[$order,$item]))->assertOk()->assertDownload('guide.pdf');
     }
 }

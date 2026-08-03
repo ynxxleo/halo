@@ -114,6 +114,8 @@ Route::view('/cart','pages.cart')->name('cart');
 Route::get('/checkout',fn()=>redirect()->route('home'))->name('checkout');
 Route::post('/orders',[OrderController::class,'store'])->name('orders.store');
 Route::get('/orders/{order}/success',[OrderController::class,'success'])->name('order.success');
+Route::get('/orders/{order}/receipt',[OrderController::class,'receipt'])->name('order.receipt');
+Route::get('/orders/{order}/downloads/{item}',[OrderController::class,'download'])->name('order.download');
 
 Route::get('/admin/login',fn()=>view('auth.admin-login'))->middleware('guest')->name('admin.login');
 Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(function(){
@@ -148,7 +150,7 @@ $legacy=[
 foreach($legacy as $path=>$route) Route::get("/{$path}.html",fn()=>redirect()->route($route));
 Route::get('/maya.html',fn()=>redirect()->route('profile.show','maya'));
 Route::get('/shop-product.html',fn()=>redirect()->route('shop.product',['profile'=>'maya','product'=>'thinking-in-systems']));
-Route::view('/order-success.html','pages.order-success');
+Route::redirect('/order-success.html','/');
 Route::redirect('/admin-login.html','/admin/login');
 Route::middleware(['auth','admin'])->group(function(){
     Route::redirect('/admin.html','/admin');

@@ -1,0 +1,1 @@
+@include('errors.template',['status'=>419,'label'=>'Page expired','headline'=>'Your session needs a refresh.','message'=>'For your security, this page expired. Refresh it, sign in again if needed, and retry your last action.'])

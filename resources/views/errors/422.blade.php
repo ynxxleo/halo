@@ -1,0 +1,1 @@
+@include('errors.template',['status'=>422,'label'=>'Could not process','headline'=>'A few details need attention.','message'=>'Halo could not process the submitted information. Review the fields and try again.'])
