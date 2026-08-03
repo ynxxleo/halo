@@ -28,7 +28,8 @@ class DashboardCrudTest extends TestCase
     {
         $user = $this->creator();
         foreach (['dashboard', 'links', 'analytics', 'appearance', 'audience', 'commerce', 'card.manage', 'settings'] as $route) {
-            $this->actingAs($user)->get(route($route))->assertOk();
+            $response=$this->actingAs($user)->get(route($route))->assertOk();
+            if($route==='commerce')$response->assertSee('+ Add product');
         }
     }
 
