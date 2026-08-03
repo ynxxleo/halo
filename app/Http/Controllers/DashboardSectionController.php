@@ -64,7 +64,7 @@ class DashboardSectionController extends Controller
 
     public function settings(Request $request): View
     {
-        return view('pages.settings', ['user' => $request->user()->load('profile')]);
+        return view('pages.settings', ['user' => $request->user()->load(['profile','planRecord','planSubscriptions' => fn ($query) => $query->latest()])]);
     }
 
     public function exportAudience(Request $request): StreamedResponse

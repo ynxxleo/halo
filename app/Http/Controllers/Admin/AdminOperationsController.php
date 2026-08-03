@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Models\Plan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -16,14 +17,17 @@ use Illuminate\Support\Facades\Hash;
 class AdminOperationsController extends Controller
 {
     public function createUser(Request $request):RedirectResponse{
-        $data=$request->validate(['name'=>['required','string','max:120'],'email'=>['required','email','unique:users,email'],'password'=>['required','string','min:8'],'role'=>['required','in:user,admin,super_admin'],'plan'=>['required','in:free,glow,studio']]);
+        $data=$request->validate(['name'=>['required','string','max:120'],'email'=>['required','email','unique:users,email'],'password'=>['required','string','min:8'],'role'=>['required','in:user,admin,super_admin'],'plan'=>['required','exists:plans,slug']]);
+        $data['plan_id']=Plan::where('slug',$data['plan'])->value('id');
         $data['password']=Hash::make($data['password']);$user=User::create($data);
         $user->profile()->create(['display_name'=>$user->name,'slug'=>str()->slug($user->name).'-'.$user->id]);
         $this->audit($request,'user.created',$user,[],$user->only(['name','email','role','plan']));return back()->with('status','User created.');
     }
     public function user(Request $request,User $user):RedirectResponse{
-        $old=$user->only(['role','plan','is_active']);
-        $user->update($request->validate(['role'=>['sometimes','in:user,admin,super_admin'],'plan'=>['sometimes','in:free,glow,studio'],'is_active'=>['sometimes','boolean']]));
+        $old=$user->only(['role','plan','plan_id','is_active']);
+        $data=$request->validate(['role'=>['sometimes','in:user,admin,super_admin'],'plan'=>['sometimes','exists:plans,slug'],'is_active'=>['sometimes','boolean']]);
+        if(isset($data['plan']))$data['plan_id']=Plan::where('slug',$data['plan'])->value('id');
+        $user->update($data);
         $this->audit($request,'user.updated',$user,$old,$user->only(array_keys($old)));return back()->with('status','User updated.');
     }
     public function product(Request $request,Product $product):RedirectResponse{

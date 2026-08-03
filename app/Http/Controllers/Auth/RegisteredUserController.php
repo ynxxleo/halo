@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\HaloMail;
 use Illuminate\View\View;
+use App\Models\Plan;
 
 class RegisteredUserController extends Controller
 {
@@ -28,7 +29,8 @@ class RegisteredUserController extends Controller
         $code=(string)random_int(100000,999999);
         $cardId=$request->session()->get('contactless_card_id');
         $user=DB::transaction(function()use($data,$phone,$code,$cardId){
-            $user=User::create(['name'=>$data['name'],'email'=>$data['email'],'whatsapp_phone'=>$phone,'password'=>$data['password']]);
+            $freePlan=Plan::where('slug','free')->first();
+            $user=User::create(['name'=>$data['name'],'email'=>$data['email'],'whatsapp_phone'=>$phone,'password'=>$data['password'],'plan'=>'free','plan_id'=>$freePlan?->id]);
             Profile::create(['user_id'=>$user->id,'display_name'=>$user->name,'slug'=>$this->uniqueSlug($user->name),'phone'=>$phone]);
             LoginOtp::create(['user_id'=>$user->id,'code_hash'=>Hash::make($code),'expires_at'=>now()->addMinutes(10)]);
             if($cardId)ContactlessCard::whereKey($cardId)->update(['user_id'=>$user->id]);

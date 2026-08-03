@@ -26,7 +26,7 @@ class AdminCrudTest extends TestCase
     public function test_all_admin_pages_render_live_data():void
     {
         $admin=$this->admin();
-        foreach(['admin.dashboard','admin.users','admin.orders','admin.products','admin.cards','admin.support','admin.audit','admin.settings'] as $route)
+        foreach(['admin.dashboard','admin.users','admin.plans','admin.orders','admin.products','admin.cards','admin.support','admin.audit','admin.settings'] as $route)
             $this->actingAs($admin)->get(route($route))->assertOk();
     }
 

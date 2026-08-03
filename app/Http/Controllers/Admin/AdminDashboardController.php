@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\SupportTicket;
 use App\Models\AuditLog;
+use App\Models\Plan;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\View\View;
@@ -23,7 +24,7 @@ class AdminDashboardController extends Controller
             'productReviewCount'=>Product::where('status','pending_review')->count(),
         ]);
     }
-    public function users(Request $r): View { $q=User::with('profile')->latest(); if($s=$r->string('search')->trim())$q->where(fn($x)=>$x->where('name','like',"%$s%")->orWhere('email','like',"%$s%")); return view('pages.admin-users',['users'=>$q->paginate(25)->withQueryString()]); }
+    public function users(Request $r): View { $q=User::with(['profile','planRecord'])->latest(); if($s=$r->string('search')->trim())$q->where(fn($x)=>$x->where('name','like',"%$s%")->orWhere('email','like',"%$s%")); return view('pages.admin-users',['users'=>$q->paginate(25)->withQueryString(),'plans'=>Plan::where('is_active',true)->orderBy('sort_order')->get()]); }
     public function orders(Request $r): View { $q=Order::with(['customer','seller','items'])->latest(); if($s=$r->string('search')->trim())$q->where(fn($x)=>$x->where('number','like',"%$s%")->orWhere('email','like',"%$s%")); return view('pages.admin-orders',['orders'=>$q->paginate(25)->withQueryString()]); }
     public function products(Request $r): View { $q=Product::with('user')->latest(); if($s=$r->string('search')->trim())$q->where('name','like',"%$s%"); return view('pages.admin-products',['products'=>$q->paginate(25)->withQueryString()]); }
     public function cards(Request $r): View { $q=ContactlessCard::with('user')->latest(); if($s=$r->string('search')->trim())$q->where(fn($x)=>$x->where('order_number','like',"%$s%")->orWhere('printed_name','like',"%$s%")); return view('pages.admin-cards',['cards'=>$q->paginate(25)->withQueryString()]); }

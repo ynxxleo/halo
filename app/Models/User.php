@@ -10,7 +10,7 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'email', 'whatsapp_phone', 'whatsapp_verified_at', 'password', 'role', 'plan', 'is_active'];
+    protected $fillable = ['name', 'email', 'whatsapp_phone', 'whatsapp_verified_at', 'password', 'role', 'plan', 'plan_id', 'is_active'];
     protected $hidden = ['password', 'remember_token'];
     protected function casts(): array { return ['email_verified_at' => 'datetime','whatsapp_verified_at'=>'datetime', 'password' => 'hashed', 'is_active' => 'boolean']; }
 
@@ -22,5 +22,10 @@ class User extends Authenticatable
     public function onboardingMessages() { return $this->hasMany(OnboardingMessage::class); }
     public function haloAssistantMessages() { return $this->hasMany(HaloAssistantMessage::class); }
     public function subscribers() { return $this->hasMany(Subscriber::class); }
+    public function planRecord() { return $this->belongsTo(Plan::class,'plan_id'); }
+    public function planSubscriptions() { return $this->hasMany(PlanSubscription::class); }
+    public function payoutAccount() { return $this->hasOne(PayoutAccount::class); }
+    public function withdrawals() { return $this->hasMany(Withdrawal::class); }
+    public function hasPlanFeature(string $feature): bool { return $this->planRecord ? $this->planRecord->hasFeature($feature) : true; }
     public function isAdmin(): bool { return in_array($this->role, ['admin', 'super_admin'], true); }
 }

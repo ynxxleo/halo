@@ -1,0 +1,7 @@
+<?php
+namespace App\Http\Controllers;
+use App\Services\PaystackPaymentProcessor;use App\Services\PaystackService;use Illuminate\Http\RedirectResponse;use Illuminate\Http\Request;use Symfony\Component\HttpFoundation\Response;
+class PaystackController extends Controller{
+ public function callback(Request $request,PaystackService $paystack,PaystackPaymentProcessor $processor):RedirectResponse{try{$reference=$request->string('reference')->toString();$type=$processor->charge($paystack->verify($reference));return redirect()->route($type==='plan'?'settings':'order.success',$type==='order'?\App\Models\Order::where('payment_reference',$reference)->firstOrFail():[])->with('status','Paystack payment confirmed.');}catch(\Throwable $e){report($e);return redirect()->route('pricing')->withErrors(['payment'=>'We could not verify that payment. No access was changed.']);}}
+ public function webhook(Request $request,PaystackService $paystack,PaystackPaymentProcessor $processor):Response{if(!$paystack->validSignature($request->getContent(),$request->header('x-paystack-signature')))abort(401);$event=$request->input('event');$data=(array)$request->input('data',[]);try{if($event==='charge.success')$processor->charge($data);if(in_array($event,['transfer.success','transfer.failed','transfer.reversed'],true))$processor->transfer($event,$data);}catch(\Throwable $e){report($e);return response('Webhook processing failed',500);}return response('OK');}
+}

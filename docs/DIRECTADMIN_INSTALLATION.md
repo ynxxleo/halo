@@ -224,8 +224,12 @@ MAIL_FROM_ADDRESS=hello@yourdomain.com
 MAIL_FROM_NAME="${APP_NAME}"
 
 HALO_AI_DRIVER=local
-PAYMENT_DRIVER=manual
+PAYMENT_DRIVER=paystack
 PLATFORM_CURRENCY=NGN
+PAYSTACK_PUBLIC_KEY=pk_test_replace_me
+PAYSTACK_SECRET_KEY=sk_test_replace_me
+PAYSTACK_BASE_URL=https://api.paystack.co
+PAYSTACK_MINIMUM_WITHDRAWAL=1000
 ```
 
 Important:
@@ -237,8 +241,10 @@ Important:
 - `DB_CONNECTION=mysql` selects the MySQL connection in `config/database.php`.
 - `utf8mb4` supports full Unicode, including emoji used in creator profiles.
 - Keep `DB_SOCKET` and `MYSQL_ATTR_SSL_CA` unset unless the hosting provider supplies those values.
-- `PAYMENT_DRIVER=manual` does not charge customers. Integrate and configure Paystack or Flutterwave before accepting real payments.
+- `PAYMENT_DRIVER=paystack` enables paid plans, storefront checkout, bank verification, and creator transfers. Use Paystack test keys until the entire flow has been tested.
 - `HALO_AI_DRIVER=local` uses the built-in deterministic onboarding flow and does not contact a hosted AI provider.
+
+In the Paystack dashboard, configure the webhook URL as `https://YOUR-DOMAIN/webhooks/paystack`. Keep the secret key server-side. For automatic creator withdrawals, the Paystack business must be registered, Transfers must be enabled and funded, and **Transfer OTP** must be disabled under Paystack transfer preferences. Halo validates the webhook HMAC signature before changing any payment or withdrawal record.
 
 Generate the application encryption key:
 
@@ -511,7 +517,7 @@ The SSH shell and website may use different PHP versions. Use the host's PHP 8.2
 
 The application structure supports production deployment, but the following integrations must be completed before processing real customer transactions:
 
-- A real payment gateway and verified payment webhooks
+- Live Paystack keys, a registered Transfers-enabled business, and a tested signed webhook
 - Production SMTP or a transactional email service
 - A hosted AI provider if the local Halo onboarding driver is insufficient
 - Private object storage and signed URLs for paid digital downloads

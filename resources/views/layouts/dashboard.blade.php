@@ -14,17 +14,18 @@
 <aside class="sidebar">
     <a class="app-brand" href="{{ route('home') }}"><i>h</i> halo</a>
     <nav class="side-nav">
-        <a class="{{ request()->routeIs('halo-ai') ? 'active' : '' }}" href="{{ route('halo-ai') }}"><span>✦</span> Halo AI</a>
+        @if(auth()->user()->hasPlanFeature('halo_ai'))<a class="{{ request()->routeIs('halo-ai') ? 'active' : '' }}" href="{{ route('halo-ai') }}"><span>✦</span> Halo AI</a>@endif
         @foreach([
-            'dashboard'=>['⌂','Overview'],'links'=>['↗','Links'],'analytics'=>['⌁','Analytics'],
-            'appearance'=>['◉','Appearance'],'audience'=>['♙','Audience'],'commerce'=>['▣','Commerce'],
-            'card.manage'=>[')))','Contactless'],'settings'=>['⚙','Settings']
+            'dashboard'=>['⌂','Overview',null],'links'=>['↗','Links','link_pages'],'analytics'=>['⌁','Analytics','analytics'],
+            'appearance'=>['◉','Appearance',null],'audience'=>['♙','Audience',null],'commerce'=>['▣','Commerce','commerce'],'withdrawals'=>['₦','Withdrawals','withdrawals'],
+            'card.manage'=>[')))','Contactless','contactless'],'settings'=>['⚙','Settings',null]
         ] as $routeName=>$item)
+            @continue($item[2] && !auth()->user()->hasPlanFeature($item[2]))
             <a class="{{ request()->routeIs($routeName) ? 'active' : '' }}" href="{{ route($routeName) }}"><span>{{ $item[0] }}</span>{{ $item[1] }}</a>
         @endforeach
     </nav>
     <div class="sidebar-bottom">
-        <div class="user-chip"><span class="user-avatar">{{ strtoupper(substr(auth()->user()->name,0,1)).strtoupper(substr(strrchr(auth()->user()->name,' ') ?: auth()->user()->name,1,1)) }}</span><div><b>{{ auth()->user()->name }}</b><small>{{ ucfirst(auth()->user()->plan) }} plan</small></div></div>
+        <div class="user-chip"><span class="user-avatar">{{ strtoupper(substr(auth()->user()->name,0,1)).strtoupper(substr(strrchr(auth()->user()->name,' ') ?: auth()->user()->name,1,1)) }}</span><div><b>{{ auth()->user()->name }}</b><small>{{ auth()->user()->planRecord?->name ?: ucfirst(auth()->user()->plan) }} plan</small></div></div>
         <form method="POST" action="{{ route('logout') }}">@csrf<button class="ghost-btn wide" type="submit">Log out</button></form>
     </div>
 </aside>

@@ -12,7 +12,8 @@ Artisan::command('inspire', function () {
 
 Artisan::command('halo:weekly-reports',function(){
     $from=now()->subWeek();$sent=0;
-    User::where('is_active',true)->chunkById(200,function($users)use($from,&$sent){foreach($users as $user){
+    User::with('planRecord')->where('is_active',true)->chunkById(200,function($users)use($from,&$sent){foreach($users as $user){
+        if(!$user->hasPlanFeature('weekly_reports'))continue;
         $subscribers=$user->subscribers()->where('created_at','>=',$from)->count();
         $orders=$user->sales()->where('created_at','>=',$from)->count();
         $revenue=(int)$user->sales()->where('created_at','>=',$from)->where('payment_status','paid')->sum('total');

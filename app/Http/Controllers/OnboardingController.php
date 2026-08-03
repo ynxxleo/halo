@@ -45,6 +45,7 @@ class OnboardingController extends Controller
         return view('pages.review',compact('profile','goals'));
     }
     public function setup(Request $request): RedirectResponse {
+        abort_unless($request->user()->hasPlanFeature('link_pages'),403,'Your current plan does not include page publishing.');
         $profile=$request->user()->profile;
         $data=$request->validate([
             'display_name'=>['required','string','max:120'],'bio'=>['required','string','max:1000'],

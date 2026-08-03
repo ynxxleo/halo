@@ -30,6 +30,7 @@ class ProfileController extends Controller
             ['display_name'=>['required','string','max:120'],'bio'=>['nullable','string','max:1000'],'theme'=>['nullable','string','max:60'],'avatar'=>['nullable','image','mimes:jpg,jpeg,png,webp','max:5120'],'featured_image'=>['nullable','image','mimes:jpg,jpeg,png,webp','max:10240']],
             ['avatar.uploaded'=>'The profile image could not reach the server. Choose a JPG, PNG, or WebP file under 5 MB.','avatar.mimes'=>'The profile image must be a JPG, PNG, or WebP file.','featured_image.uploaded'=>'The featured image could not reach the server. Choose a JPG, PNG, or WebP file under 10 MB.','featured_image.mimes'=>'The featured image must be a JPG, PNG, or WebP file.']
         );
+        if(isset($data['theme']) && in_array($data['theme'],['editorial-aura','noir-portfolio','citrus-studio','ocean-glass','clay-journal','neon-grid'],true))abort_unless($request->user()->hasPlanFeature('premium_templates'),403,'Your current plan does not include professional templates.');
         if($request->hasFile('avatar'))$data['avatar_path']=$request->file('avatar')->store('avatars','public');
         if($request->hasFile('featured_image'))$data['featured_image_path']=$request->file('featured_image')->store('featured','public');
         unset($data['avatar'],$data['featured_image']);
@@ -37,6 +38,7 @@ class ProfileController extends Controller
         return back()->with('status','Profile updated.');
     }
     public function updateStorefront(Request $request):RedirectResponse {
+        abort_unless($request->user()->hasPlanFeature('commerce'),403,'Your current plan does not include Commerce.');
         $data=$request->validate([
             'store_theme'=>['required','in:atelier-shop,future-market,warm-goods'],
             'store_banner_title'=>['required','string','max:120'],

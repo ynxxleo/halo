@@ -61,13 +61,19 @@ All monetary values are stored as integer naira amounts. For example, `38500` re
 
 Compatibility routes redirect old `.html` URLs to the Laravel routes where applicable.
 
-## External integrations still requiring a choice
+## Paystack payments and creator withdrawals
 
-`PAYMENT_DRIVER=manual` intentionally creates pending orders without charging a card. Before accepting real payments, choose a gateway:
+Set `PAYMENT_DRIVER=paystack`, add the Paystack keys, and configure the signed webhook URL shown below. Halo then uses Paystack for paid plan upgrades, storefront orders, Nigerian bank resolution, transfer-recipient creation, and creator withdrawals. `PAYMENT_DRIVER=manual` remains available for local testing.
 
-- Paystack
-- Flutterwave
-- another provider
+```dotenv
+PAYMENT_DRIVER=paystack
+PAYSTACK_PUBLIC_KEY=pk_test_replace_me
+PAYSTACK_SECRET_KEY=sk_test_replace_me
+PAYSTACK_BASE_URL=https://api.paystack.co
+PAYSTACK_MINIMUM_WITHDRAWAL=1000
+```
+
+Set the Paystack dashboard webhook URL to `https://your-domain.example/webhooks/paystack`. Automatic creator transfers require a registered Paystack business with Transfers enabled, a sufficient Paystack balance, and transfer OTP disabled. Start with test keys before changing to live keys.
 
 The application also defaults to `HALO_AI_DRIVER=local`. The onboarding flow is fully persisted and produces a deterministic draft without sending user data to a third party. A hosted AI provider can be connected behind that driver after its privacy, model, and cost requirements are chosen.
 
