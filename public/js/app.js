@@ -14,7 +14,7 @@ document.querySelectorAll('[data-auth-form]').forEach(form=>form.addEventListene
 document.querySelector('[data-mobile-menu]')?.addEventListener('click',()=>document.querySelector('.sidebar')?.classList.toggle('open'));
 document.querySelectorAll('[data-toggle]').forEach(btn=>btn.addEventListener('click',()=>{btn.classList.toggle('on');appToast(btn.classList.contains('on')?'Link is live':'Link hidden')}));
 document.querySelectorAll('[data-app-toast]').forEach(btn=>btn.addEventListener('click',()=>appToast(btn.dataset.appToast)));
-document.querySelectorAll('[data-copy-url]').forEach(btn=>btn.addEventListener('click',async()=>{try{await navigator.clipboard.writeText('halo.page/maya');appToast('Link copied')}catch{appToast('halo.page/maya')}}));
+document.querySelectorAll('[data-copy-url]').forEach(btn=>btn.addEventListener('click',async()=>{const url=btn.dataset.copyUrl;try{await navigator.clipboard.writeText(url);appToast('Halo link copied')}catch{appToast(url)}}));
 
 const chatForm=document.querySelector('[data-chat-form]');
 if(chatForm){
