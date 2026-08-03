@@ -31,6 +31,10 @@ database/database.sqlite
 !/storage/framework/testing/
 !/storage/framework/views/
 /storage/framework/cache/*
+!/storage/framework/cache/.gitignore
 /storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
 /storage/framework/testing/*
+!/storage/framework/testing/.gitignore
 /storage/framework/views/*
+!/storage/framework/views/.gitignore
