@@ -2,6 +2,32 @@ const savedTheme=localStorage.getItem('haloTheme');
 if(location.pathname==='/login')document.addEventListener('DOMContentLoaded',()=>{const box=document.querySelector('.auth-box');const form=box?.querySelector('form');if(box&&form){const link=document.createElement('a');link.href='/login/whatsapp';link.className='ghost-btn wide whatsapp-login-button';link.textContent='Continue with WhatsApp';box.insertBefore(link,form)}});
 document.documentElement.dataset.theme=savedTheme||'light';
 
+function addPasswordToggles(){
+  document.querySelectorAll('input[type="password"]').forEach(input=>{
+    if(input.parentElement?.classList.contains('password-field-wrap'))return;
+    const wrap=document.createElement('div');
+    wrap.className='password-field-wrap';
+    input.parentNode.insertBefore(wrap,input);
+    wrap.append(input);
+    const toggle=document.createElement('button');
+    toggle.type='button';
+    toggle.className='password-toggle';
+    toggle.setAttribute('aria-label','Show password');
+    toggle.setAttribute('aria-pressed','false');
+    toggle.textContent='Show';
+    toggle.addEventListener('click',()=>{
+      const showing=input.type==='text';
+      input.type=showing?'password':'text';
+      toggle.textContent=showing?'Show':'Hide';
+      toggle.setAttribute('aria-label',showing?'Show password':'Hide password');
+      toggle.setAttribute('aria-pressed',String(!showing));
+    });
+    wrap.append(toggle);
+  });
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addPasswordToggles);
+else addPasswordToggles();
+
 const preloader=document.querySelector('.page-preloader');
 const preloaderStarted=performance.now();
 window.addEventListener('load',()=>{
