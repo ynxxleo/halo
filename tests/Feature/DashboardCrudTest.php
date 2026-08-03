@@ -139,4 +139,27 @@ class DashboardCrudTest extends TestCase
         Storage::disk('public')->assertExists($profile->avatar_path);
         Storage::disk('public')->assertExists($profile->featured_image_path);
     }
+
+    public function test_creator_can_select_professional_profile_and_storefront_templates():void
+    {
+        $user=$this->creator();
+        $this->actingAs($user)->patch(route('profile.update'),[
+            'display_name'=>$user->name,'bio'=>'Template test','theme'=>'ocean-glass',
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($user)->patch(route('storefront.banner.update'),[
+            'store_theme'=>'future-market','store_banner_title'=>'New releases',
+            'store_banner_subtitle'=>'Designed for tomorrow.','store_banner_cta'=>'Shop now',
+            'store_banner_url'=>route('shop',$user->profile).'#collection',
+        ])->assertSessionHasNoErrors();
+
+        $profile=$user->profile->fresh();
+        $this->assertSame('ocean-glass',$profile->theme);
+        $this->assertSame('future-market',$profile->store_theme);
+        $profile->update(['is_published'=>true,'published_at'=>now()]);
+        $this->get(route('profile.show',$profile->slug))->assertOk()->assertSee('theme-ocean-glass',false);
+        $this->get(route('shop',$profile))->assertOk()
+            ->assertSee('store-theme-future-market',false)
+            ->assertSee('/assets/templates/storefront/future-market.jpg',false);
+        $this->get(route('templates'))->assertOk()->assertSee('Editorial Aura')->assertSee('Warm Goods');
+    }
 }

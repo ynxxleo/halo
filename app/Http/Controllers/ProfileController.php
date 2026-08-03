@@ -38,6 +38,7 @@ class ProfileController extends Controller
     }
     public function updateStorefront(Request $request):RedirectResponse {
         $data=$request->validate([
+            'store_theme'=>['required','in:atelier-shop,future-market,warm-goods'],
             'store_banner_title'=>['required','string','max:120'],
             'store_banner_subtitle'=>['nullable','string','max:300'],
             'store_banner_cta'=>['nullable','string','max:80'],

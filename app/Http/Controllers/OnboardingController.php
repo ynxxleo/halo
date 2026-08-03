@@ -50,7 +50,7 @@ class OnboardingController extends Controller
             'display_name'=>['required','string','max:120'],'bio'=>['required','string','max:1000'],
             'slug'=>['required','alpha_dash','max:100',Rule::unique('profiles','slug')->ignore($profile->id)],
             'phone'=>['required','string','max:32','regex:/^\\+?[0-9()\\-\\s]{7,32}$/'],
-            'theme'=>['required','in:soft-editorial,bold-digital,minimal-clean,warm-playful'],
+            'theme'=>['required','in:editorial-aura,noir-portfolio,citrus-studio,ocean-glass,clay-journal,neon-grid'],
             'links'=>['nullable','array','max:8'],'links.*.title'=>['nullable','required_with:links.*.url','string','max:120'],'links.*.url'=>['nullable','url','max:2048'],
             'socials'=>['nullable','array'],'socials.*'=>['nullable','url','max:2048'],
         ]);
