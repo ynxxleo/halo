@@ -10,6 +10,17 @@ Artisan::command('inspire', function () {
     $this->comment('Build something people want to tap.');
 })->purpose('Display a Halo message');
 
+Artisan::command('halo:admin {email}',function(){
+    $email=strtolower(trim((string)$this->argument('email')));
+    if(!filter_var($email,FILTER_VALIDATE_EMAIL)){$this->error('Enter a valid email address.');return 1;}
+    $user=User::whereRaw('LOWER(email) = ?',[$email])->first();
+    if(!$user){$this->error('No Halo account uses that email. Register normally first, then run this command again.');return 1;}
+    $user->update(['role'=>'super_admin','is_active'=>true]);
+    $this->info("{$user->email} is now a Halo super administrator.");
+    $this->line('Sign in at /admin/login with the same email, password, and emailed OTP.');
+    return 0;
+})->purpose('Promote an existing Halo account to super administrator');
+
 Artisan::command('halo:weekly-reports',function(){
     $from=now()->subWeek();$sent=0;
     User::with('planRecord')->where('is_active',true)->chunkById(200,function($users)use($from,&$sent){foreach($users as $user){

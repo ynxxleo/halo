@@ -55,4 +55,13 @@ class AdminCrudTest extends TestCase
         $this->get(route('admin.export','orders'))->assertOk()->assertHeader('content-type','text/csv; charset=UTF-8');
         $this->assertDatabaseCount('audit_logs',6);
     }
+
+    public function test_existing_account_can_be_promoted_safely_and_settings_show_real_payment_driver():void
+    {
+        $user=User::factory()->create(['role'=>'user','is_active'=>false]);
+        $this->artisan('halo:admin',['email'=>$user->email])->assertSuccessful();
+        $this->assertSame('super_admin',$user->fresh()->role);$this->assertTrue($user->fresh()->is_active);
+        config(['services.payments.driver'=>'paystack','services.paystack.secret_key'=>'sk_test_configured']);
+        $this->actingAs($user->fresh())->get(route('admin.settings'))->assertOk()->assertSee('Paystack checkout')->assertSee('Configured');
+    }
 }
