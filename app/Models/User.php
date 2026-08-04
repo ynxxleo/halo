@@ -16,6 +16,8 @@ class User extends Authenticatable
 
     public function profile() { return $this->hasOne(Profile::class); }
     public function products() { return $this->hasMany(Product::class); }
+    public function productCollections() { return $this->hasMany(ProductCollection::class); }
+    public function haloAssistantActions() { return $this->hasMany(HaloAssistantAction::class); }
     public function orders() { return $this->hasMany(Order::class, 'customer_id'); }
     public function sales() { return $this->hasMany(Order::class, 'seller_id'); }
     public function cards() { return $this->hasMany(ContactlessCard::class); }

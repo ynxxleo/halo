@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\View\View;
+use App\Services\ProductCreationConversation;
 
 class HaloAssistantController extends Controller
 {
@@ -21,20 +22,21 @@ class HaloAssistantController extends Controller
         ]);
     }
 
-    public function message(Request $request):JsonResponse
+    public function message(Request $request,ProductCreationConversation $productConversation):JsonResponse
     {
         $data=$request->validate(['content'=>['required','string','max:3000']]);
         $user=$request->user();
         HaloAssistantMessage::create(['user_id'=>$user->id,'role'=>'user','content'=>$data['content']]);
         $context=$this->accountContext($user);
         $isTransactionDocument=$this->isTransactionDocumentRequest($data['content']);
+        $commerceAction=$productConversation->handle($user,$data['content']);
         $accountAction=$this->handleAccountAction($user,$data['content']);
-        $reply=$accountAction
+        $reply=($commerceAction['reply']??null) ?? $accountAction
             ?? ($isTransactionDocument
             ? 'Of course — I’ve prepared your complete transaction report as a CSV file. It includes only orders from your Halo account, and you can open it in Excel or Google Sheets.'
             : ($this->todaySalesReply($data['content'],$context) ?? $this->openAIReply($user,$data['content'],$context)));
-        HaloAssistantMessage::create(['user_id'=>$user->id,'role'=>'assistant','content'=>$reply,'model'=>config('services.openai.model'),'metadata'=>['context_generated_at'=>now()->toIso8601String()]]);
-        return response()->json(['reply'=>$reply,'attachment'=>$isTransactionDocument?[
+        HaloAssistantMessage::create(['user_id'=>$user->id,'role'=>'assistant','content'=>$reply,'model'=>config('services.openai.model'),'metadata'=>['context_generated_at'=>now()->toIso8601String(),'action'=>$commerceAction['action']??null]]);
+        return response()->json(['reply'=>$reply,'action'=>$commerceAction['action']??null,'attachment'=>$isTransactionDocument?[
             'url'=>route('halo-ai.transactions'),
             'label'=>'Download transaction report',
             'filename'=>'halo-transactions-'.now()->format('Y-m-d').'.csv',

@@ -12,4 +12,5 @@ class Product extends Model
     protected function casts(): array { return ['price'=>'integer','stock'=>'integer','is_active'=>'boolean','metadata'=>'array']; }
     public function user() { return $this->belongsTo(User::class); }
     public function orderItems() { return $this->hasMany(OrderItem::class); }
+    public function collections() { return $this->belongsToMany(ProductCollection::class,'collection_product')->withPivot('sort_order'); }
 }

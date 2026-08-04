@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ContactlessCard;
 use App\Models\Link;
 use App\Models\Product;
+use App\Models\ProductCollection;
 use App\Models\Profile;
 use App\Models\Subscriber;
 use App\Models\User;
@@ -161,5 +162,17 @@ class DashboardCrudTest extends TestCase
             ->assertSee('store-theme-future-market',false)
             ->assertSee('/assets/templates/storefront/future-market.jpg',false);
         $this->get(route('templates'))->assertOk()->assertSee('Editorial Aura')->assertSee('Warm Goods');
+    }
+
+    public function test_creator_can_manage_collections_and_customers_can_filter_store():void
+    {
+        $user=$this->creator();$user->profile->update(['is_published'=>true,'published_at'=>now()]);
+        $first=Product::create(['user_id'=>$user->id,'name'=>'First Guide','slug'=>'first-guide','type'=>'digital','price'=>5000,'is_active'=>true,'status'=>'active']);
+        $second=Product::create(['user_id'=>$user->id,'name'=>'Second Guide','slug'=>'second-guide','type'=>'digital','price'=>7000,'is_active'=>true,'status'=>'active']);
+        $this->actingAs($user)->post(route('collections.store'),['name'=>'Starter Guides','description'=>'Begin here','is_active'=>1,'sort_order'=>1,'products'=>[$first->id]])->assertSessionHasNoErrors();
+        $collection=ProductCollection::firstOrFail();$this->assertTrue($collection->products->contains($first));
+        $this->get(route('shop',[$user->profile,'collection'=>$collection->slug]))->assertOk()->assertSee('Starter Guides')->assertSee('First Guide')->assertDontSee('Second Guide');
+        $this->actingAs($user)->patch(route('collections.update',$collection),['name'=>'Starter Guides','description'=>'Updated','is_active'=>1,'sort_order'=>2,'products'=>[$first->id,$second->id]])->assertSessionHasNoErrors();
+        $this->assertCount(2,$collection->fresh()->products);
     }
 }

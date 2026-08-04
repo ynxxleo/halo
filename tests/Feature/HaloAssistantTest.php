@@ -87,4 +87,17 @@ class HaloAssistantTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('reply',fn($reply)=>str_contains($reply,'1 order today')&&str_contains($reply,'₦50,000'));
     }
+
+    public function test_assistant_guides_and_publishes_a_real_product_with_collection():void
+    {
+        config(['services.openai.key'=>null]);$user=$this->user();
+        $messages=['Can you help me create a product','Creator Playbook','A practical guide for new creators','digital','15000','unlimited','Guides'];
+        foreach($messages as $message)$this->actingAs($user)->postJson(route('halo-ai.message'),['content'=>$message])->assertOk();
+        $this->assertDatabaseMissing('products',['user_id'=>$user->id,'name'=>'Creator Playbook']);
+        $this->postJson(route('halo-ai.message'),['content'=>'Yes, publish it'])->assertOk()->assertJsonPath('action.url',route('commerce'));
+        $product=$user->products()->where('name','Creator Playbook')->firstOrFail();
+        $this->assertSame(15000,$product->price);$this->assertSame('halo_ai',$product->metadata['created_by']);
+        $this->assertTrue($product->collections()->where('name','Guides')->exists());
+        $this->assertDatabaseHas('halo_assistant_actions',['user_id'=>$user->id,'type'=>'product_create','status'=>'completed']);
+    }
 }

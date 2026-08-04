@@ -16,12 +16,13 @@
         <div><a class="ghost-btn" href="{{ route('dashboard') }}">Dashboard</a></div>
     </header>
     <section class="account-ai-context">
-        <div><span class="bot-face">h</span><div><h1>Ask about your Halo.</h1><p>Revenue, orders, most-sold products, audience growth, link performance, Contactless taps, or an ethical growth plan.</p></div></div>
+        <div><span class="bot-face">h</span><div><h1>Ask about your Halo.</h1><p>Create products, manage account details, understand revenue and orders, or get thoughtful audience and link insights.</p></div></div>
         <div class="quick-replies">
             <button type="button">How much have I made?</button>
             <button type="button">What is my most sold product?</button>
             <button type="button">How can I grow my audience?</button>
             <button type="button">How are my links performing?</button>
+            <button type="button">Help me create a product</button>
         </div>
         @unless($aiConfigured)<p class="ai-config-note">Halo’s analysis service is temporarily unavailable. Account-aware answers remain available.</p>@endunless
     </section>
@@ -35,6 +36,7 @@
                     <div class="bubble ai-rich-text">{!! Str::markdown($message->content, ['html_input'=>'strip','allow_unsafe_links'=>false]) !!}</div>
                 @endif
             </div>
+            @if(data_get($message->metadata,'action.url'))<a class="ai-action-card" href="{{ data_get($message->metadata,'action.url') }}"><span>↗</span><b>{{ data_get($message->metadata,'action.label') }}</b></a>@endif
         @empty
             <div class="message"><span class="bot-face">h</span><div class="bubble ai-rich-text"><p>Hi {{ strtok(auth()->user()->name,' ') }}. It’s good to see you. What would you like to understand about your Halo today?</p></div></div>
         @endforelse

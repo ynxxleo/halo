@@ -1,0 +1,11 @@
+<?php
+namespace App\Http\Controllers;
+use App\Models\ProductCollection;use Illuminate\Http\RedirectResponse;use Illuminate\Http\Request;use Illuminate\Support\Facades\Storage;use Illuminate\Support\Str;
+class ProductCollectionController extends Controller{
+ public function store(Request $request):RedirectResponse{$data=$this->validated($request);$data['slug']=$this->uniqueSlug($request->user()->id,$data['name']);if($request->hasFile('image'))$data['image_path']=$request->file('image')->store('collections','public');$collection=$request->user()->productCollections()->create($data);$collection->products()->sync($data['products']??[]);return back()->with('status','Collection created.');}
+ public function update(Request $request,ProductCollection $collection):RedirectResponse{$this->owned($request,$collection);$data=$this->validated($request);if($request->hasFile('image')){if($collection->image_path)Storage::disk('public')->delete($collection->image_path);$data['image_path']=$request->file('image')->store('collections','public');}$collection->update($data);$collection->products()->sync($data['products']??[]);return back()->with('status','Collection updated.');}
+ public function destroy(Request $request,ProductCollection $collection):RedirectResponse{$this->owned($request,$collection);if($collection->image_path)Storage::disk('public')->delete($collection->image_path);$collection->delete();return back()->with('status','Collection deleted.');}
+ private function validated(Request $request):array{return $request->validate(['name'=>['required','string','max:120'],'description'=>['nullable','string','max:1000'],'image'=>['nullable','image','max:10240'],'is_active'=>['required','boolean'],'sort_order'=>['required','integer','min:0','max:1000'],'products'=>['nullable','array'],'products.*'=>['integer',function($attribute,$value,$fail)use($request){if(!$request->user()->products()->whereKey($value)->exists())$fail('A selected product does not belong to your account.');}]]);}
+ private function owned(Request $request,ProductCollection $collection):void{abort_unless($collection->user_id===$request->user()->id,403);}
+ private function uniqueSlug(int $userId,string $name):string{$base=Str::slug($name)?:'collection';$slug=$base;$i=2;while(ProductCollection::where('user_id',$userId)->where('slug',$slug)->exists())$slug=$base.'-'.$i++;return $slug;}
+}

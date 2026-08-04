@@ -75,6 +75,13 @@ if(aiForm){
     messages.scrollTop=messages.scrollHeight;
   };
 
+  const addAction=data=>{
+    if(!data?.action)return;
+    const link=document.createElement('a');link.className='ai-action-card';link.href=data.action.url;
+    const icon=document.createElement('span');icon.textContent='↗';const label=document.createElement('b');label.textContent=data.action.label;
+    link.append(icon,label);messages.append(link);messages.scrollTop=messages.scrollHeight;
+  };
+
   const send=async content=>{
     if(!content||input.disabled)return;
     add('user',content);input.value='';input.disabled=true;
@@ -83,7 +90,7 @@ if(aiForm){
       const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':token},body:JSON.stringify({content})});
       const data=await response.json();
       if(!response.ok)throw new Error(data.message||'I’m sorry, I’m having trouble responding right now. Please try again in a moment.');
-      indicator.remove();add('assistant',data.reply,true);addAttachment(data);
+      indicator.remove();add('assistant',data.reply,true);addAttachment(data);addAction(data);
     }catch(error){
       indicator.remove();add('assistant',error.message,true);
     }finally{

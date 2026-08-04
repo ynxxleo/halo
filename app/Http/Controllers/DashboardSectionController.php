@@ -54,6 +54,11 @@ class DashboardSectionController extends Controller
         ]);
     }
 
+    public function collections(Request $request): View
+    {
+        return view('pages.collections',['collections'=>$request->user()->productCollections()->with('products')->orderBy('sort_order')->latest()->get(),'products'=>$request->user()->products()->orderBy('name')->get()]);
+    }
+
     public function card(Request $request): View
     {
         return view('pages.card', [

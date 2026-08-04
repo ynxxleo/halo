@@ -25,6 +25,7 @@ use App\Http\Controllers\PlanController;
 use App\Http\Controllers\Admin\AdminPlanController;
 use App\Http\Controllers\PaystackController;
 use App\Http\Controllers\WithdrawalController;
+use App\Http\Controllers\ProductCollectionController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'pages.index')->name('home');
@@ -102,6 +103,10 @@ Route::middleware('auth')->group(function(){
     Route::patch('/subscribers/{subscriber}',[SubscriberController::class,'update'])->name('subscribers.update');
     Route::delete('/subscribers/{subscriber}',[SubscriberController::class,'destroy'])->name('subscribers.destroy');
     Route::get('/commerce',[DashboardSectionController::class,'commerce'])->middleware('plan.feature:commerce')->name('commerce');
+    Route::get('/commerce/collections',[DashboardSectionController::class,'collections'])->middleware('plan.feature:commerce')->name('collections');
+    Route::post('/collections',[ProductCollectionController::class,'store'])->middleware('plan.feature:commerce')->name('collections.store');
+    Route::patch('/collections/{collection}',[ProductCollectionController::class,'update'])->middleware('plan.feature:commerce')->name('collections.update');
+    Route::delete('/collections/{collection}',[ProductCollectionController::class,'destroy'])->middleware('plan.feature:commerce')->name('collections.destroy');
     Route::get('/withdrawals',[WithdrawalController::class,'index'])->middleware('plan.feature:withdrawals')->name('withdrawals');
     Route::get('/withdrawals/banks',[WithdrawalController::class,'banks'])->middleware('plan.feature:withdrawals')->name('withdrawals.banks');
     Route::post('/withdrawals/resolve',[WithdrawalController::class,'resolve'])->middleware(['plan.feature:withdrawals','throttle:10,1'])->name('withdrawals.resolve');
