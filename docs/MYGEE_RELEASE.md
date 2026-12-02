@@ -17,7 +17,11 @@ The earlier development workspace record includes four tests from unrelated work
 
 ## Deployment state
 
-This is a tested Git candidate, not confirmation of a live deployment. The production server account, application path and pull/deployment mechanism still need to be confirmed. No production command, migration or feature activation has been performed while preparing it.
+The tested implementation was pushed to GitHub at commit `3c5da7d7a097351f101470b6e63dd3c7f09be1ee` on the release branch above. The user authorized deployment to `mygee.ng` through Git.
+
+Deployment is pending server access. On 2 December 2026, the hosting panel responded successfully, but the SSH connection timed out before authentication. SSH enablement and the actual port have been requested. The live checkout still requires inspection. No production command, migration or feature activation has been performed.
+
+A separate public HTTPS check found that the certificate presented by `mygee.ng` does not cover that domain, so hostname verification fails. Configure a valid certificate for `mygee.ng` before accepting HTTPS deployment verification. Certificate verification was not bypassed for application requests.
 
 `SALES_ASSISTANT_ENABLED` and `SALES_SIMULATOR_ENABLED` remain false by default. Provider credentials and hosting acceptance must be configured deliberately. The simulator remains blocked in production. Do not enable live automation merely by pulling this branch.
 
