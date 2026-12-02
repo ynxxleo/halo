@@ -118,27 +118,31 @@ Users can then:
 
 Never expose the access token or app secret in browser JavaScript, logs, screenshots, or source control. Use a permanent system-user token in production and rotate it if it is ever disclosed.
 
+## Merchant WhatsApp AI sales
+
+The native, multi-tenant sales assistant is implemented behind `SALES_ASSISTANT_ENABLED` (off by default). It includes an isolated simulator, database queues, controlled AI tools, existing order/Paystack integration, merchant inbox/settings, usage controls and administrator operations. Start with [the module guide and release status](docs/WHATSAPP_AI.md), then [DirectAdmin staging and cron](docs/WHATSAPP_AI_DIRECTADMIN.md), [provider setup](docs/WHATSAPP_AI_PROVIDERS.md) and [VPS cutover/rollback](docs/WHATSAPP_AI_VPS.md).
+
+This uses `/webhooks/whatsapp-sales`; the platform onboarding/login webhook above remains separate. Live provider approvals, real-host MySQL/concurrency acceptance and browser QA are still required before a production release.
+
 ## Production checklist
 
 - Set `APP_ENV=production`, `APP_DEBUG=false`, and a strong `APP_KEY`
-- Use PostgreSQL or MySQL and durable Redis-backed queues/cache
+- Use MySQL and durable database queues/cache on DirectAdmin; Redis is optional on a later VPS
 - Configure SMTP or a transactional email service
 - Add the selected payment gateway and webhook signature verification
 - Move private digital products to object storage with signed downloads
-- Run queue workers and the scheduler under a process manager
+- Use the bounded cron worker on DirectAdmin; use a process manager for persistent workers on a later VPS
 - Enforce HTTPS, secure cookies, rate limits, backups, monitoring, and centralized logs
 - Replace seeded credentials and configure administrator MFA/SSO
 - Run `php artisan optimize` during deployment
 
 ## Verification status
 
-The XAMPP PHP environment has run the migrations and full PHPUnit suite successfully. To verify another deployment, run:
+Local regression and isolated queue smoke results for the WhatsApp sales module are recorded in [the module guide](docs/WHATSAPP_AI.md#verification). The suite uses the isolated `phpunit.xml` test database; never point it at production. From a development checkout:
 
 ```bash
-composer install
-php artisan migrate --force
-php artisan test
-php artisan route:list
+vendor/bin/phpunit
+python3 scripts/test-sales-staging.py
 ```
 
-Current result: **30 tests passed with 184 assertions**.
+These checks do not run live provider transactions or establish DirectAdmin compatibility. Apply migrations only on the intended, backed-up staging database after reviewing all pending migrations.

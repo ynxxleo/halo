@@ -15,6 +15,7 @@
     <a class="app-brand" href="{{ route('home') }}"><i>h</i> halo</a>
     <nav class="side-nav">
         @if(auth()->user()->hasPlanFeature('halo_ai'))<a class="{{ request()->routeIs('halo-ai') ? 'active' : '' }}" href="{{ route('halo-ai') }}"><span>✦</span> Halo AI</a>@endif
+        @if(config('sales_assistant.enabled'))<a class="{{ request()->routeIs('sales.*') ? 'active' : '' }}" href="{{ route('sales.index') }}"><span>◎</span> WhatsApp AI</a>@endif
         @foreach([
             'dashboard'=>['⌂','Overview',null],'links'=>['↗','Links','link_pages'],'analytics'=>['⌁','Analytics','analytics'],
             'appearance'=>['◉','Appearance',null],'audience'=>['♙','Audience',null],'commerce'=>['▣','Commerce','commerce'],'withdrawals'=>['₦','Withdrawals','withdrawals'],

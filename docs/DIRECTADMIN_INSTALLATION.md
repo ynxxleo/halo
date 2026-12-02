@@ -329,13 +329,15 @@ In DirectAdmin, open **Advanced Features → Cron Jobs** and add a job that runs
 
 Replace `/usr/local/bin/php` with the PHP 8.2/8.3 CLI path supplied by the host.
 
-The application currently uses the database queue. If DirectAdmin does not provide a persistent process manager, add a cron job that safely processes queued jobs:
+The merchant WhatsApp sales module schedules its own bounded, locked `sales:work` worker through the scheduler. Follow [its staging and cron guide](WHATSAPP_AI_DIRECTADMIN.md), including the direct-cron alternative when PHP subprocess execution is unavailable. Do not add a second worker cron for the `sales-assistant` queue.
+
+If unrelated application jobs use the default queue, a separate bounded worker can process only that queue:
 
 ```cron
-* * * * * cd /home/USERNAME/domains/yourdomain.com/halo && /usr/local/bin/php artisan queue:work --stop-when-empty --tries=3 --timeout=90 >> /dev/null 2>&1
+* * * * * cd /home/USERNAME/domains/yourdomain.com/halo && /usr/local/bin/php artisan queue:work --queue=default --stop-when-empty --max-time=45 --max-jobs=20 --tries=3 --timeout=90 >> /dev/null 2>&1
 ```
 
-For a higher-traffic production installation, use Supervisor or DirectAdmin's process manager to keep `php artisan queue:work` running continuously.
+Confirm the host’s execution limits before enabling cron. The sales module requires no persistent process manager; higher traffic can move to the documented VPS queue setup.
 
 ## 12. Verify the installation
 

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Plan extends Model
 {
     public const FEATURE_CATALOG=[
+        'whatsapp_ai'=>'WhatsApp AI sales assistant','whatsapp_analytics'=>'WhatsApp sales analytics',
         'link_pages'=>'Link-in-bio publishing','analytics'=>'Analytics dashboard','halo_ai'=>'Halo AI assistant',
         'commerce'=>'Commerce and products','withdrawals'=>'Paystack creator withdrawals','contactless'=>'Contactless card management','audience_export'=>'Audience CSV exports',
         'premium_templates'=>'Premium profile and store templates','weekly_reports'=>'Weekly audience and commerce reports','priority_support'=>'Priority support',

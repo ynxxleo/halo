@@ -14,8 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['admin' => AdminMiddleware::class,'plan.feature'=>RequirePlanFeature::class]);
-        $middleware->validateCsrfTokens(except:['webhooks/whatsapp','webhooks/paystack']);
+        $middleware->validateCsrfTokens(except:['webhooks/whatsapp','webhooks/paystack','webhooks/whatsapp-sales']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->dontFlash(['password','password_confirmation','current_password','code','pin','access_token','nonce']);
     })->create();

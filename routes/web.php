@@ -28,6 +28,8 @@ use App\Http\Controllers\WithdrawalController;
 use App\Http\Controllers\ProductCollectionController;
 use Illuminate\Support\Facades\Route;
 
+require __DIR__.'/sales_assistant.php';
+
 Route::view('/', 'pages.index')->name('home');
 Route::view('/product', 'pages.product')->name('product');
 Route::view('/templates', 'pages.templates')->name('templates');

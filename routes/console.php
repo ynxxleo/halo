@@ -32,3 +32,6 @@ Artisan::command('halo:weekly-reports',function(){
     }});$this->info("Sent {$sent} weekly Halo reports.");
 })->purpose('Email weekly audience and commerce reports');
 Schedule::command('halo:weekly-reports')->mondays()->at('08:00')->timezone('Africa/Lagos')->withoutOverlapping();
+
+if(config('sales_assistant.cron_worker'))Schedule::command('sales:work')->everyMinute()->withoutOverlapping(4);
+Schedule::command('sales:maintain')->hourly()->withoutOverlapping(10);

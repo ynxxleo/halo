@@ -8,6 +8,9 @@
 /composer.phar
 .env
 .env.backup
+.env.sales-staging
+/storage/app/private/*
+!/storage/app/private/.gitignore
 .phpunit.result.cache
 auth.json
 npm-debug.log
