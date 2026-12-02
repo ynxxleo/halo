@@ -9,6 +9,7 @@
 .env
 .env.backup
 .env.sales-staging
+.deployment-backup-path
 /storage/app/private/*
 !/storage/app/private/.gitignore
 .phpunit.result.cache

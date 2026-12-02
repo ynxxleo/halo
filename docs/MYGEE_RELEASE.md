@@ -19,7 +19,7 @@ The earlier development workspace record includes four tests from unrelated work
 
 The tested implementation was pushed to GitHub at commit `3c5da7d7a097351f101470b6e63dd3c7f09be1ee` on the release branch above. The user authorized deployment to `mygee.ng` through Git.
 
-Deployment is pending server access. On 2 December 2026, the hosting panel responded successfully, but the SSH connection timed out before authentication. SSH enablement and the actual port have been requested. The live checkout still requires inspection. No production command, migration or feature activation has been performed.
+The release is being prepared through the hosting terminal. Private backup and configuration preparation, the additive migration and domain activation must be verified before live deployment can be confirmed. Direct SSH access has not been established. No production migration or feature activation has been confirmed.
 
 A separate public HTTPS check found that the certificate presented by `mygee.ng` does not cover that domain, so hostname verification fails. Configure a valid certificate for `mygee.ng` before accepting HTTPS deployment verification. Certificate verification was not bypassed for application requests.
 
@@ -28,3 +28,13 @@ A separate public HTTPS check found that the certificate presented by `mygee.ng`
 After an authorized deployment connection is available, inspect the server's current Git revision, dirty state, PHP/runtime, migration status and backups. Deploy the exact reviewed commit, apply only reviewed additive migrations, rebuild caches, verify recovery/cron and smoke-test the existing application and new authenticated routes. Preserve APP_KEY, production environment, uploads, queues and financial records. Never run database resets or seed production data.
 
 See [DirectAdmin rollout](WHATSAPP_AI_DIRECTADMIN.md), [provider setup](WHATSAPP_AI_PROVIDERS.md) and [rollback](WHATSAPP_AI_VPS.md).
+
+## Existing-installation preparation helper
+
+scripts/prepare-existing-release.sh takes EXISTING_APP, NEW_RELEASE and HTTPS_ORIGIN arguments. It prepares a separate checkout from an existing Halo installation. It validates Git ancestry and application code, compares the effective encryption key to the environment, requires standard local storage and transactional MySQL tables, and creates private database and source/upload backups outside the application. Credentials stay in an owner-only temporary client option file, removed on exit. It then prepares a private production environment, shares existing persistent storage, isolates compiled views, and checks runtime continuity in a separate PHP process. It does not run migrations or switch a web root.
+
+Focused validation: seven PHPUnit tests / 18 assertions cover environment preservation, option-file escaping, private file permissions, changed database/encryption detection and persistent-path continuity. Two disposable shell integration scenarios cover successful preparation, interrupted dump cleanup and prevention of configuration after dump failure. The existing application suite remains the separately recorded validation of the feature itself.
+
+These are online backups: the database snapshot and file archive are not a coordinated point-in-time snapshot while the existing site continues accepting writes. Archive/compression validation is not a restore test. A coordinated hosting snapshot is preferable when a full rollback involving database/files restoration is required; an additive module rollout preserves the existing application, database and live persistent files in place. Never automatically restore an old database snapshot after new financial records have arrived. Dumps made with --databases contain database-selection statements and require deliberate target review before any restore.
+
+The client options follow the official [MySQL dump manual](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html) and [MariaDB dump manual](https://mariadb.com/docs/server/clients-and-utilities/backup-restore-and-import-clients/mariadb-dump). Host execution and actual restore acceptance remain separate checks.
