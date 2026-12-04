@@ -19,13 +19,17 @@ The earlier development workspace record includes four tests from unrelated work
 
 The tested implementation was pushed to GitHub at commit `3c5da7d7a097351f101470b6e63dd3c7f09be1ee` on the release branch above. The user authorized deployment to `mygee.ng` through Git.
 
-The release is being prepared through the hosting terminal. Private backup and configuration preparation, the additive migration and domain activation must be verified before live deployment can be confirmed. Direct SSH access has not been established. No production migration or feature activation has been confirmed.
+Production terminal output reviewed on 4 December 2026 confirms deployment of `e12909f4da6f45979b7b86f0e849dcedd4e89411`: all source/runtime preservation groups passed, route and view caches built, the single sales-assistant migration completed, and the new domain's public directory switched to the release's public directory. Existing database settings, encryption key, services, mail, cache, queues, sessions and persistent storage were preserved. The original installation remains in place. Direct SSH access has not been established.
 
-A separate public HTTPS check found that the certificate presented by `mygee.ng` does not cover that domain, so hostname verification fails. Configure a valid certificate for `mygee.ng` before accepting HTTPS deployment verification. Certificate verification was not bypassed for application requests.
+All `sales:diagnose` checks passed on the actual PHP 8.3 host, including extensions, migrations, database, durable queue/cache, private storage and atomic cache locking. CLI `pcntl` is available; subprocess support is unavailable. The CLI memory limit is 128 MB. Provider egress, sustained process limits, real queue delivery and cron execution remain unverified.
+
+External HTTP checks confirmed home, `/up`, `/login` and module assets return 200; the guest assistant route redirects to login. Requests for `.env` and Git metadata return 403; deployment scripts and application logs return 404. The original Halo site's HTTPS health endpoint still returns 200 with certificate verification enabled.
+
+The latest HTTPS check for `mygee.ng` fails because the server presents a self-signed certificate. Issue a trusted certificate covering this domain and verify HTTPS and its redirect before launch acceptance. Certificate verification was not bypassed for application requests. Authenticated/browser acceptance and registration/observation of the direct cron remain outstanding.
 
 `SALES_ASSISTANT_ENABLED` and `SALES_SIMULATOR_ENABLED` remain false by default. Provider credentials and hosting acceptance must be configured deliberately. The simulator remains blocked in production. Do not enable live automation merely by pulling this branch.
 
-After an authorized deployment connection is available, inspect the server's current Git revision, dirty state, PHP/runtime, migration status and backups. Deploy the exact reviewed commit, apply only reviewed additive migrations, rebuild caches, verify recovery/cron and smoke-test the existing application and new authenticated routes. Preserve APP_KEY, production environment, uploads, queues and financial records. Never run database resets or seed production data.
+Continue with certificate issuance, direct-cron setup and authenticated smoke checks. For later upgrades, inspect the server's current Git revision, dirty state, PHP/runtime, migration status and backups. Deploy the exact reviewed commit, apply only reviewed additive migrations, rebuild caches and verify recovery/cron. Preserve APP_KEY, production environment, uploads, queues and financial records. Never run database resets or seed production data.
 
 See [DirectAdmin rollout](WHATSAPP_AI_DIRECTADMIN.md), [provider setup](WHATSAPP_AI_PROVIDERS.md) and [rollback](WHATSAPP_AI_VPS.md).
 
