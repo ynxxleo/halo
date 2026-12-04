@@ -66,14 +66,14 @@ document.querySelectorAll('main section, main article, .card, .feature, .templat
 const haloFooter=document.createElement('footer');
 haloFooter.className='site-footer';
 haloFooter.innerHTML=`
-  <a class="site-footer-brand" href="/"><i>h</i><span>halo</span></a>
+  <a class="site-footer-brand" href="/"><span class="mygee-mark" aria-hidden="true"><img class="mygee-mark__dark" src="/assets/brand/mygee-mark-dark.jpg" width="32" height="32" alt=""><img class="mygee-mark__light" src="/assets/brand/mygee-mark-light.jpg" width="32" height="32" alt=""></span><span>MyGee</span></a>
   <nav aria-label="Legal links">
     <a href="/contact">Contact</a>
     <a href="/terms">Terms of Service</a>
     <a href="/legal">Legal</a>
     <a href="/copyright">Copyright</a>
   </nav>
-  <small>© ${new Date().getFullYear()} Halo. All rights reserved.</small>`;
+  <small>© ${new Date().getFullYear()} MyGee. All rights reserved.</small>`;
 
 const footerHost=
   document.querySelector('.chat-input-wrap') ||

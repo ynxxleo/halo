@@ -69,8 +69,8 @@ class Connections
             User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             PlatformSettings::whereKey(1)->lockForUpdate()->firstOrFail();
             $existing = Connection::where('phone_number_id', $candidate->phone_number_id)->first();
-            abort_if($existing && $existing->user_id !== $user->id, 422, 'This number already has a Halo connection.');
-            abort_if(Connection::where('waba_id', $candidate->waba_id)->where('user_id', '!=', $user->id)->exists(), 422, 'This business account already has a Halo owner.');
+            abort_if($existing && $existing->user_id !== $user->id, 422, 'This number already has a MyGee connection.');
+            abort_if(Connection::where('waba_id', $candidate->waba_id)->where('user_id', '!=', $user->id)->exists(), 422, 'This business account already has a MyGee owner.');
             if (Connection::where('user_id', $user->id)->where('provider', 'meta')->where('phone_number_id', '!=', $candidate->phone_number_id)->where('status', '!=', 'disconnected')->count() >= app(Access::class)->limit($user, 'connections')) {
                 abort(422, 'WhatsApp number allowance reached.');
             }

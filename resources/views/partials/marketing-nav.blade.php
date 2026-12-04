@@ -1,5 +1,5 @@
 <header class="nav">
-  <a class="brand" href="{{ route('home') }}" aria-label="Halo home"><span class="brand-mark">h</span> halo</a>
+  <a class="brand" href="{{ route('home') }}" aria-label="MyGee home">@include('partials.brand-mark') MyGee</a>
   <button class="menu-toggle" aria-label="Open menu" aria-expanded="false">Menu</button>
   <nav class="nav-links" aria-label="Main navigation">
     <a href="{{ route('product') }}">Product</a>

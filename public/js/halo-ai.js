@@ -35,7 +35,7 @@ if(aiForm){
     row.className=`message ${role==='user'?'user':''}`;
     if(role!=='user'){
       const face=document.createElement('span');
-      face.className='bot-face';face.textContent='h';row.append(face);
+      face.className='bot-face mygee-bot-mark';face.innerHTML='<span class="mygee-mark" aria-hidden="true"><img class="mygee-mark__dark" src="/assets/brand/mygee-mark-dark.jpg" width="32" height="32" alt=""><img class="mygee-mark__light" src="/assets/brand/mygee-mark-light.jpg" width="32" height="32" alt=""></span>';row.append(face);
     }
     const bubble=document.createElement('div');
     bubble.className=`bubble ${role==='assistant'?'ai-rich-text':''}`;row.append(bubble);messages.append(row);
@@ -57,7 +57,7 @@ if(aiForm){
   const showTyping=()=>{
     const item=add('assistant','');
     item.row.classList.add('ai-typing-row');
-    item.bubble.innerHTML='<span class="typing" aria-label="Halo is typing"><i></i><i></i><i></i></span>';
+    item.bubble.innerHTML='<span class="typing" aria-label="MyGee is typing"><i></i><i></i><i></i></span>';
     return item.row;
   };
 

@@ -6,7 +6,7 @@ if(backendForm){
     "What are the most important things visitors should be able to do?",
     "Add your important links one per line using: Link name | URL\nExample: Book a consultation | https://cal.com/your-name",
     "Choose a visual direction: soft editorial, bold digital, minimal clean, or warm playful.",
-    "Choose the public address for your Halo page. This is not your email address. Enter a short name such as kemi-studio, which becomes https://halo.getcontactless.com.ng/kemi-studio.",
+    "Choose the public address for your MyGee page. This is not your email address. Enter a short name such as kemi-studio, which becomes https://mygee.ng/kemi-studio.",
     "Finally, add your social profile URLs—Instagram, X, TikTok, LinkedIn, YouTube, or Facebook—one per line."
   ];
   let step=Number(backendForm.dataset.step||0);
@@ -18,7 +18,7 @@ if(backendForm){
   const count=document.querySelector('[data-step-count]');
   const endpoint=document.querySelector('meta[name="onboarding-endpoint"]').content;
   const token=document.querySelector('meta[name="csrf-token"]').content;
-  const add=(role,text)=>{const item=document.createElement('div');item.className=`message ${role==='user'?'user':''}`;item.innerHTML=role==='user'?'<div class="bubble"></div>':'<span class="bot-face">h</span><div class="bubble"></div>';item.querySelector('.bubble').textContent=text;messages.append(item);messages.scrollTop=messages.scrollHeight};
+  const add=(role,text)=>{const item=document.createElement('div');item.className=`message ${role==='user'?'user':''}`;item.innerHTML=role==='user'?'<div class="bubble"></div>':'<span class="bot-face mygee-bot-mark"><span class="mygee-mark" aria-hidden="true"><img class="mygee-mark__dark" src="/assets/brand/mygee-mark-dark.jpg" width="32" height="32" alt=""><img class="mygee-mark__light" src="/assets/brand/mygee-mark-light.jpg" width="32" height="32" alt=""></span></span><div class="bubble"></div>';item.querySelector('.bubble').textContent=text;messages.append(item);messages.scrollTop=messages.scrollHeight};
   const render=()=>{progress.style.width=`${((step+1)/questions.length)*100}%`;count.textContent=`Step ${step+1} of ${questions.length}`;if(!existing)add('assistant',questions[step]);quick.innerHTML='';};
   const updatePreview=(answer,currentStep)=>{
     if(currentStep===0){
@@ -44,6 +44,6 @@ if(backendForm){
     }catch(error){add('assistant',error.message+' Please try again.');}
     finally{input.disabled=false;input.focus();}
   });
-  if(!existing)add('assistant',"Hey! I’m Halo. I’ll save each answer and build your page as we chat.");
+  if(!existing)add('assistant',"Hey! I’m MyGee. I’ll save each answer and build your page as we chat.");
   window.setTimeout(render,300);
 }

@@ -1,1 +1,1 @@
-@include('errors.template',['status'=>503,'label'=>'Temporarily unavailable','headline'=>'Halo is taking a quick reset.','message'=>'The service is temporarily unavailable while we restore things. Please return in a few minutes.'])
+@include('errors.template',['status'=>503,'label'=>'Temporarily unavailable','headline'=>'MyGee is taking a quick reset.','message'=>'The service is temporarily unavailable while we restore things. Please return in a few minutes.'])

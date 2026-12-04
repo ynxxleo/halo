@@ -6,7 +6,7 @@
 <div class="wa-columns">
     <section class="card"><div class="wa-card-head"><h3>Your sales assistant</h3><span class="status-pill">{{ $settings->enabled?'Enabled':'Paused' }}</span></div>
         <dl class="wa-details"><div><dt>Name</dt><dd>{{ $settings->name }}</dd></div><div><dt>Connection</dt><dd>{{ $connection?->display_phone ?: 'Not connected' }} · {{ $connection?->status ?: 'offline' }}</dd></div><div><dt>Catalogue</dt><dd>{{ $products->count() }} active products</dd></div><div><dt>Knowledge library</dt><dd>{{ $knowledge->count() }} entries</dd></div></dl>
-        <p>Start with your business information, choose how Halo should respond, and test a conversation before turning on live messaging.</p>
+        <p>Start with your business information, choose how MyGee should respond, and test a conversation before turning on live messaging.</p>
         <div class="wa-actions"><a class="primary-btn" href="{{ route('sales.index',['section'=>'conversations']) }}">Open inbox</a><a class="ghost-btn" href="{{ route('sales.index',['section'=>'settings']) }}">Configure assistant</a></div>
     </section>
     <section class="card"><h3>This month’s AI usage</h3><div class="wa-usage"><strong>{{ number_format($metrics['responses']) }}</strong><span>of {{ number_format($usageLimit) }} responses</span></div><progress max="{{ max(1,$usageLimit) }}" value="{{ min($usageLimit,$metrics['responses']) }}" aria-label="Monthly response usage"></progress>

@@ -52,7 +52,7 @@ Route::get('/payments/whatsapp-usage/callback', function (Request $r, UsagePurch
     $purchase = UsagePurchase::where('reference', $reference)->firstOrFail();
     $service->requestVerification($purchase);
 
-    return response('We are checking your payment. Return to your Halo WhatsApp overview to see the result.')->header('Content-Type', 'text/plain')->header('Cache-Control', 'no-store');
+    return response('We are checking your payment. Return to your MyGee WhatsApp overview to see the result.')->header('Content-Type', 'text/plain')->header('Cache-Control', 'no-store');
 })->middleware('throttle:10,1')->name('sales.usage.callback');
 
 Route::get('/payments/whatsapp/callback', function (Request $r, Inbox $inbox) {

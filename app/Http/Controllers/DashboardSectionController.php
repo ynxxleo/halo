@@ -81,6 +81,6 @@ class DashboardSectionController extends Controller
                 foreach ($rows as $row) fputcsv($out, [$row->name, $row->email, $row->source, $row->status, $row->subscribed_at?->toIso8601String()]);
             });
             fclose($out);
-        }, 'halo-audience.csv', ['Content-Type' => 'text/csv']);
+        }, 'mygee-audience.csv', ['Content-Type' => 'text/csv']);
     }
 }

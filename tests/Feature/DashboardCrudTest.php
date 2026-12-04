@@ -39,7 +39,7 @@ class DashboardCrudTest extends TestCase
         $user=$this->creator();
         $haloUrl=route('profile.show',$user->profile->slug);
         $this->actingAs($user)->get(route('dashboard'))->assertOk()
-            ->assertSee('Your Halo link')
+            ->assertSee('Your MyGee link')
             ->assertSee($haloUrl)
             ->assertSee('Not published')
             ->assertSee('Review and publish');
@@ -47,7 +47,7 @@ class DashboardCrudTest extends TestCase
         $user->profile->update(['is_published'=>true,'published_at'=>now()]);
         $this->actingAs($user)->get(route('dashboard'))->assertOk()
             ->assertSee($haloUrl)
-            ->assertSee('View Halo');
+            ->assertSee('View MyGee');
     }
 
     public function test_creator_can_manage_owned_links_products_subscribers_and_card(): void

@@ -31,7 +31,7 @@ class OrderController extends Controller
         if(config('services.payments.driver')==='paystack')try{$payment=$paystack->initialize($order->email,$order->total,$order->payment_reference,route('paystack.callback'),['type'=>'order','order_id'=>$order->id]);return redirect()->away($payment['authorization_url']);}catch(\Throwable $e){$order->update(['payment_status'=>'failed']);report($e);return back()->withInput()->withErrors(['payment'=>'Paystack checkout could not be started. Please try again.']);}
         $order->load(['items','seller']);
         Mail::to($order->email)->send(new HaloMail('Order '.$order->number.' received','order',['order'=>$order,'seller'=>false]));
-        if($order->seller)Mail::to($order->seller)->send(new HaloMail('New Halo sale: '.$order->number,'order',['order'=>$order,'seller'=>true]));
+        if($order->seller)Mail::to($order->seller)->send(new HaloMail('New MyGee sale: '.$order->number,'order',['order'=>$order,'seller'=>true]));
         return redirect()->route('order.success',$order);
     }
     public function success(Request $request,Order $order){

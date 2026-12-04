@@ -25,7 +25,7 @@ class HaloAssistantTest extends TestCase
     {
         config(['services.openai.key'=>null]);
         $user=$this->user();
-        $this->actingAs($user)->get(route('halo-ai'))->assertOk()->assertSee('Ask about your Halo');
+        $this->actingAs($user)->get(route('halo-ai'))->assertOk()->assertSee('Ask about your MyGee');
         $this->actingAs($user)->postJson(route('halo-ai.message'),['content'=>'How much have I made?'])
             ->assertOk()->assertJsonFragment(['reply'=>'You have ₦50,000 in paid revenue and ₦0 pending across 1 orders.']);
         $this->assertDatabaseHas('halo_assistant_messages',['user_id'=>$user->id,'role'=>'user']);

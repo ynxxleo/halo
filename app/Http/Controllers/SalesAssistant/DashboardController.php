@@ -362,7 +362,7 @@ class DashboardController extends Controller
 
         return response()->streamDownload(function () use ($c) {
             echo json_encode(['customer' => $c->customer_key, 'consent' => $c->followup_consent, 'messages' => $c->messages()->orderBy('id')->get(['direction', 'actor', 'body', 'status', 'created_at'])], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-        }, 'halo-conversation-'.$c->id.'.json', ['Content-Type' => 'application/json', 'Cache-Control' => 'no-store']);
+        }, 'mygee-conversation-'.$c->id.'.json', ['Content-Type' => 'application/json', 'Cache-Control' => 'no-store']);
     }
 
     public function delete(Request $r, int $id)

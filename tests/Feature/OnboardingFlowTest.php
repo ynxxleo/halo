@@ -34,7 +34,7 @@ class OnboardingFlowTest extends TestCase
         $this->actingAs($user)->get(route('review'))
             ->assertOk()
             ->assertSee('Kemi Studio')
-            ->assertSee('Publish my Halo')
+            ->assertSee('Publish my MyGee')
             ->assertSee('Portfolio')
             ->assertSee('Book a consultation')
             ->assertSee('kemi.example')

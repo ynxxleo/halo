@@ -1,4 +1,4 @@
-# Halo / Contactless
+# MyGee / Contactless
 
 Laravel 12 application for AI-assisted link-in-bio profiles, creator commerce, Contactless NFC cards, and platform administration.
 

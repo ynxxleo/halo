@@ -1,1 +1,1 @@
-@include('errors.template',['status'=>500,'label'=>'Server error','headline'=>'Halo hit some turbulence.','message'=>'Something unexpected happened on our side. Your information is safe; please try again shortly.'])
+@include('errors.template',['status'=>500,'label'=>'Server error','headline'=>'MyGee hit some turbulence.','message'=>'Something unexpected happened on our side. Your information is safe; please try again shortly.'])

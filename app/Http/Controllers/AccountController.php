@@ -39,7 +39,7 @@ class AccountController extends Controller
     public function unpublish(Request $request): RedirectResponse
     {
         $request->user()->profile()->update(['is_published' => false, 'published_at' => null]);
-        return back()->with('status', 'Your Halo is now unpublished.');
+        return back()->with('status', 'Your MyGee is now unpublished.');
     }
 
     public function destroy(Request $request): RedirectResponse

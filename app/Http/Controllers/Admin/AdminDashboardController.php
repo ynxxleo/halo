@@ -40,6 +40,6 @@ class AdminDashboardController extends Controller
             if($resource==='cards'){fputcsv($out,['Order','Owner','Name','Status','Fulfilment','Taps']);ContactlessCard::chunk(500,fn($rows)=>$rows->each(fn($x)=>fputcsv($out,[$x->order_number,$x->user_id,$x->printed_name,$x->status,$x->fulfillment_status,$x->tap_count])));}
             if($resource==='audit'){fputcsv($out,['Time','Admin','Action','Type','Record','IP']);AuditLog::chunk(500,fn($rows)=>$rows->each(fn($x)=>fputcsv($out,[$x->created_at,$x->user_id,$x->action,$x->auditable_type,$x->auditable_id,$x->ip_address])));}
             fclose($out);
-        },"halo-$resource-".now()->format('Y-m-d').".csv",['Content-Type'=>'text/csv']);
+        },"mygee-$resource-".now()->format('Y-m-d').".csv",['Content-Type'=>'text/csv']);
     }
 }

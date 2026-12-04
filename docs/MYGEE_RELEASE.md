@@ -33,6 +33,14 @@ Continue with certificate issuance, direct-cron setup and authenticated smoke ch
 
 See [DirectAdmin rollout](WHATSAPP_AI_DIRECTADMIN.md), [provider setup](WHATSAPP_AI_PROVIDERS.md) and [rollback](WHATSAPP_AI_VPS.md).
 
+## MyGee branding update
+
+The subsequent branding commit changes the platform's visible name to **MyGee** and installs both original logo images supplied by the user. Shared logo markup covers navigation, authentication, dashboards, preloaders, chat avatars, footers and favicons, with light/dark variants; transactional email uses the dark mark with an absolute asset URL. User-facing assistant text, messages and download names are updated. Existing customer/merchant content, routes, database/cache/payment identifiers and historical migrations are retained. New merchant assistant settings default to MyGee through the model, without updating existing records.
+
+`php scripts/rebrand-mygee.php prepare` targets only the deployed production domain. It saves a private environment backup and expected continuity hashes, changes the application and sender display names, and pins the active cache, Redis and session namespaces. After `config:cache`, `verify` requires unchanged runtime identity except the authorized sender name. `restore` restores the saved environment if verification fails; rebuild configuration afterward. No migration, cache flush, key generation or legacy environment update is required. Rebuild route/view caches for the changed pages and response text.
+
+Validation: 132 PHPUnit tests / 623 assertions passed with a disposable key; all Blade templates compiled; home, login and error templates rendered with both original logo URLs; changed PHP/JavaScript syntax and whitespace checks passed. A disposable application/SQLite integration run verified branding and namespace preservation, rejection of an unexpected database change, exact environment restoration and private backup permissions. Browser visual QA remains unavailable because the browser connection fails during initialization. The branding update still requires the hosting terminal pull and cache/configuration steps before it can be confirmed live; trusted HTTPS and observed cron remain outstanding.
+
 ## Existing-installation preparation helper
 
 scripts/prepare-existing-release.sh takes EXISTING_APP, NEW_RELEASE and HTTPS_ORIGIN arguments. It prepares a separate checkout from an existing Halo installation. It validates Git ancestry and application code, compares the effective encryption key to the environment, requires standard local storage and transactional MySQL tables, and creates private database and source/upload backups outside the application. Credentials stay in an owner-only temporary client option file, removed on exit. It then prepares a private production environment, shares existing persistent storage, isolates compiled views, and checks runtime continuity in a separate PHP process. It does not run migrations or switch a web root.

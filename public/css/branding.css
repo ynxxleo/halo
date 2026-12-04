@@ -1,0 +1,21 @@
+/* Original MyGee marks supplied by the brand owner. */
+.mygee-mark{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:32px;vertical-align:middle;mix-blend-mode:multiply}
+.mygee-mark img{display:block;width:100%;height:100%;object-fit:contain}
+.mygee-mark .mygee-mark__light{display:none}
+.mygee-mark--light{mix-blend-mode:screen}
+.mygee-mark--light .mygee-mark__dark{display:none}
+.mygee-mark--light .mygee-mark__light{display:block}
+html[data-theme="dark"] .mygee-mark:not(.mygee-mark--dark){mix-blend-mode:screen}
+html[data-theme="dark"] .mygee-mark:not(.mygee-mark--dark) .mygee-mark__dark{display:none}
+html[data-theme="dark"] .mygee-mark:not(.mygee-mark--dark) .mygee-mark__light{display:block}
+.app-brand,.brand{letter-spacing:-.035em}
+.preloader-brand .mygee-mark{width:38px;height:38px}
+.site-footer-brand .mygee-mark{width:25px;height:25px}
+.bot-face.mygee-bot-mark{padding:0;background:transparent}
+.bot-face.mygee-bot-mark .mygee-mark{width:30px;height:30px}
+.contactless-hero .app-brand>.mygee-mark{mix-blend-mode:screen}
+.contactless-hero .app-brand>.mygee-mark .mygee-mark__dark{display:none}
+.contactless-hero .app-brand>.mygee-mark .mygee-mark__light{display:block}
+.nfc-card .app-brand>.mygee-mark{mix-blend-mode:multiply}
+.nfc-card .app-brand>.mygee-mark .mygee-mark__dark{display:block}
+.nfc-card .app-brand>.mygee-mark .mygee-mark__light{display:none}

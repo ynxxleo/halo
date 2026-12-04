@@ -1,5 +1,5 @@
 <div class="wa-columns">
-    <section class="card"><h3>Connect WhatsApp Business</h3><p>Authorize your business with Meta to receive customer messages and reply from Halo.</p>
+    <section class="card"><h3>Connect WhatsApp Business</h3><p>Authorize your business with Meta to receive customer messages and reply from MyGee.</p>
         @foreach($connections as $conn)
             <article class="wa-connection"><div class="wa-card-head"><b>{{ $conn->display_phone ?: 'Business number' }}</b><span class="status-pill">{{ $conn->provider==='mock'?'Simulator · ':'' }}{{ ucfirst($conn->status) }}</span></div>
                 <dl class="wa-details"><div><dt>Phone number ID</dt><dd>{{ $conn->phone_number_id }}</dd></div><div><dt>Business account</dt><dd>{{ $conn->waba_id }}</dd></div><div><dt>Last checked</dt><dd>{{ $conn->last_checked_at?->format('j M, H:i') ?: 'Not yet' }}</dd></div><div><dt>Coexistence</dt><dd>{{ $conn->coexistence?'Connected Business app':'Standard Cloud API' }}</dd></div></dl>

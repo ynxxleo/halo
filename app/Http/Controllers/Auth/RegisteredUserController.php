@@ -34,7 +34,7 @@ class RegisteredUserController extends Controller
             Profile::create(['user_id'=>$user->id,'display_name'=>$user->name,'slug'=>$this->uniqueSlug($user->name),'phone'=>$phone]);
             LoginOtp::create(['user_id'=>$user->id,'code_hash'=>Hash::make($code),'expires_at'=>now()->addMinutes(10)]);
             if($cardId)ContactlessCard::whereKey($cardId)->update(['user_id'=>$user->id]);
-            Mail::to($user)->send(new HaloMail('Verify your new Halo account','login-otp',compact('code','user')));
+            Mail::to($user)->send(new HaloMail('Verify your new MyGee account','login-otp',compact('code','user')));
             event(new Registered($user));return $user;
         });
         $request->session()->forget('contactless_card_id');

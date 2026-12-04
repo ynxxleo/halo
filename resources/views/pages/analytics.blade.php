@@ -11,6 +11,6 @@
 </section>
 <article class="card" style="margin-top:18px"><div class="card-head"><h3>Link performance</h3><a href="{{ route('links') }}">Manage links</a></div><div class="admin-table-wrap"><table class="table"><thead><tr><th>Link</th><th>Destination</th><th>Clicks</th><th>Status</th></tr></thead><tbody>
 @forelse($profile->links->sortByDesc('click_count') as $link)<tr><td><b>{{ $link->title }}</b></td><td>{{ Str::limit($link->url,55) }}</td><td>{{ number_format($link->click_count) }}</td><td><span class="status-pill">{{ $link->is_active?'Active':'Hidden' }}</span></td></tr>@empty<tr><td colspan="4">No link data yet.</td></tr>@endforelse
-<tr><td><b>Halo bio link</b></td><td>{{ route('profile.show',$profile->slug) }}</td><td>{{ number_format($profile->bio_click_count) }}</td><td><span class="status-pill">Active</span></td></tr>
+<tr><td><b>MyGee bio link</b></td><td>{{ route('profile.show',$profile->slug) }}</td><td>{{ number_format($profile->bio_click_count) }}</td><td><span class="status-pill">Active</span></td></tr>
 </tbody></table></div></article>
 @endsection

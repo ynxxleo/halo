@@ -3,18 +3,18 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') — Halo</title>
+    <title>@yield('title', 'Dashboard') — MyGee</title>
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/app.css">
-</head>
+@include('partials.brand-head')</head>
 <body>
-<div class="page-preloader" aria-hidden="true"><div class="preloader-inner"><span class="preloader-brand"><i>h</i> halo</span><span class="preloader-line"></span></div></div>
+<div class="page-preloader" aria-hidden="true"><div class="preloader-inner"><span class="preloader-brand">@include('partials.brand-mark') MyGee</span><span class="preloader-line"></span></div></div>
 <main class="app-layout">
 <aside class="sidebar">
-    <a class="app-brand" href="{{ route('home') }}"><i>h</i> halo</a>
+    <a class="app-brand" href="{{ route('home') }}">@include('partials.brand-mark') MyGee</a>
     <nav class="side-nav">
-        @if(auth()->user()->hasPlanFeature('halo_ai'))<a class="{{ request()->routeIs('halo-ai') ? 'active' : '' }}" href="{{ route('halo-ai') }}"><span>✦</span> Halo AI</a>@endif
+        @if(auth()->user()->hasPlanFeature('halo_ai'))<a class="{{ request()->routeIs('halo-ai') ? 'active' : '' }}" href="{{ route('halo-ai') }}"><span>✦</span> MyGee AI</a>@endif
         @if(config('sales_assistant.enabled'))<a class="{{ request()->routeIs('sales.*') ? 'active' : '' }}" href="{{ route('sales.index') }}"><span>◎</span> WhatsApp AI</a>@endif
         @foreach([
             'dashboard'=>['⌂','Overview',null],'links'=>['↗','Links','link_pages'],'analytics'=>['⌁','Analytics','analytics'],
@@ -39,5 +39,5 @@
     </div>
 </section>
 </main>
-<div class="toast-app"></div><script src="/js/app.js"></script><script src="/js/theme.js"></script>
+<div class="toast-app"></div><script src="/js/app.js?v=mygee-1"></script><script src="/js/theme.js?v=mygee-1"></script>
 </body></html>

@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $profile->display_name }}’s shop — Halo</title><link rel="stylesheet" href="/css/app.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $profile->display_name }}’s shop — MyGee</title><link rel="stylesheet" href="/css/app.css">@include('partials.brand-head')</head>
 @php($storeTheme=in_array($profile->store_theme,['atelier-shop','future-market','warm-goods'])?$profile->store_theme:'atelier-shop')
 <body class="store-body commerce-store store-theme-{{ $storeTheme }}" data-store="{{ $profile->slug }}">
-<div class="page-preloader" aria-hidden="true"><div class="preloader-inner"><span class="preloader-brand"><i>h</i> halo</span><span class="preloader-line"></span></div></div>
+<div class="page-preloader" aria-hidden="true"><div class="preloader-inner"><span class="preloader-brand">@include('partials.brand-mark') MyGee</span><span class="preloader-line"></span></div></div>
 <nav class="store-nav commerce-nav"><a class="app-brand" href="{{ route('shop',$profile) }}"><i>{{ strtoupper(substr($profile->display_name,0,2)) }}</i> {{ $profile->display_name }}</a><div class="store-nav-links"><a href="#collection">Shop</a><a href="{{ route('profile.show',$profile->slug) }}">About</a><button class="wishlist-trigger" type="button" data-wishlist-open aria-label="Open wishlist">♡ <span data-wishlist-count>0</span></button>@auth<a class="ghost-btn" href="{{ route('commerce') }}">Manage store</a>@endauth</div></nav>
 <main class="store-main commerce-main">
   <section class="commerce-hero" style="--hero-image:url('{{ $profile->store_banner_image ? Storage::url($profile->store_banner_image) : '/assets/templates/storefront/'.$storeTheme.'.jpg' }}')"><div class="commerce-hero-shade"></div><div class="commerce-hero-copy"><span>THE {{ strtoupper(now()->format('F')) }} EDIT</span><h1>{{ $profile->store_banner_title ?: 'Objects for your next chapter.' }}</h1><p>{{ $profile->store_banner_subtitle ?: 'A considered collection of digital goods, services, and limited releases.' }}</p><a href="{{ $profile->store_banner_url ?: '#collection' }}">{{ $profile->store_banner_cta ?: 'Shop the collection' }} ↗</a></div><div class="hero-product-note"><small>CURATED BY</small><b>{{ $profile->display_name }}</b><span>{{ $products->total() }} {{ Str::plural('piece',$products->total()) }} available</span></div></section>
@@ -21,5 +21,5 @@
   <section class="commerce-story"><span>WHY SHOP HERE</span><h2>Thoughtful products.<br>Human connection.</h2><p>{{ $profile->bio }}</p><a href="{{ route('profile.show',$profile->slug) }}">Meet {{ $profile->display_name }} ↗</a></section>
 </main>
 <aside class="wishlist-drawer" data-wishlist-drawer aria-hidden="true"><div class="wishlist-head"><div><small>YOUR SAVED ITEMS</small><h2>Wishlist</h2></div><button type="button" data-wishlist-close>×</button></div><div data-wishlist-items></div><p class="wishlist-empty" data-wishlist-empty>Tap the heart on a product to save it here.</p></aside><div class="wishlist-backdrop" data-wishlist-close></div>
-<script src="/js/app.js"></script><script src="/js/shop.js"></script><script src="/js/theme.js"></script>
+<script src="/js/app.js?v=mygee-1"></script><script src="/js/shop.js"></script><script src="/js/theme.js?v=mygee-1"></script>
 </body></html>

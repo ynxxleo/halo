@@ -48,7 +48,7 @@ class Commerce
 
         return ['id' => $p->id, 'name' => $p->name, 'description' => mb_substr((string) $p->description, 0, 1000),
             'type' => $p->type, 'price' => $p->price, 'currency' => $p->currency, 'stock' => $p->stock,
-            'variants' => [], 'variant_note' => 'No structured variants are configured in Halo. Ask the merchant for unlisted options.',
+            'variants' => [], 'variant_note' => 'No structured variants are configured in MyGee. Ask the merchant for unlisted options.',
             'image' => $p->image_path ? \Storage::disk('public')->url($p->image_path) : null,
             'url' => $profile?->is_published ? route('shop.product', [$profile->slug, $p->slug]) : null];
     }

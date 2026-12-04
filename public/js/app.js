@@ -14,7 +14,7 @@ document.querySelectorAll('[data-auth-form]').forEach(form=>form.addEventListene
 document.querySelector('[data-mobile-menu]')?.addEventListener('click',()=>document.querySelector('.sidebar')?.classList.toggle('open'));
 document.querySelectorAll('[data-toggle]').forEach(btn=>btn.addEventListener('click',()=>{btn.classList.toggle('on');appToast(btn.classList.contains('on')?'Link is live':'Link hidden')}));
 document.querySelectorAll('[data-app-toast]').forEach(btn=>btn.addEventListener('click',()=>appToast(btn.dataset.appToast)));
-document.querySelectorAll('[data-copy-url]').forEach(btn=>btn.addEventListener('click',async()=>{const url=btn.dataset.copyUrl;try{await navigator.clipboard.writeText(url);appToast('Halo link copied')}catch{appToast(url)}}));
+document.querySelectorAll('[data-copy-url]').forEach(btn=>btn.addEventListener('click',async()=>{const url=btn.dataset.copyUrl;try{await navigator.clipboard.writeText(url);appToast('MyGee link copied')}catch{appToast(url)}}));
 
 const chatForm=document.querySelector('[data-chat-form]');
 if(chatForm){
@@ -24,16 +24,16 @@ if(chatForm){
     {q:"What are the most important things visitors should be able to do?",key:"goals",quick:["Book a call","See my work","Shop my products","Join my newsletter"]},
     {q:"Drop your key links here. You can paste several, separated by commas.",key:"links",quick:["I’ll add these later"]},
     {q:"Pick a visual direction. I’ll handle the design details.",key:"theme",quick:["Soft & editorial","Bold & digital","Minimal & clean","Warm & playful"]},
-    {q:"Last one: choose your Halo address.",key:"slug",quick:["halo.page/maya","Suggest one for me"]}
+    {q:"Last one: choose your MyGee address.",key:"slug",quick:["mygee.ng/maya","Suggest one for me"]}
   ];
   let step=Number(haloState.chatStep||0);const messages=document.querySelector('.chat-messages');const quick=document.querySelector('.quick-replies');const input=chatForm.querySelector('textarea');const progress=document.querySelector('.progress-track i');const count=document.querySelector('[data-step-count]');
-  function bot(text){const el=document.createElement('div');el.className='message';el.innerHTML=`<span class="bot-face">h</span><div class="bubble">${text}</div>`;messages.append(el);messages.scrollTop=messages.scrollHeight}
+  function bot(text){const el=document.createElement('div');el.className='message';el.innerHTML=`<span class="bot-face mygee-bot-mark"><span class="mygee-mark" aria-hidden="true"><img class="mygee-mark__dark" src="/assets/brand/mygee-mark-dark.jpg" width="32" height="32" alt=""><img class="mygee-mark__light" src="/assets/brand/mygee-mark-light.jpg" width="32" height="32" alt=""></span></span><div class="bubble">${text}</div>`;messages.append(el);messages.scrollTop=messages.scrollHeight}
   function user(text){const el=document.createElement('div');el.className='message user';el.innerHTML=`<div class="bubble"></div>`;el.querySelector('.bubble').textContent=text;messages.append(el)}
   function render(){const s=steps[step];progress.style.width=`${((step+1)/steps.length)*100}%`;count.textContent=`Step ${step+1} of ${steps.length}`;quick.innerHTML='';s.quick.forEach(label=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>submitAnswer(label);quick.append(b)});input.placeholder=step===3?'Paste links or type a response…':'Type your answer…';setTimeout(()=>bot(s.q),250)}
-  function submitAnswer(value){if(!value.trim())return;user(value);haloState[steps[step].key]=value;step++;haloState.chatStep=step;saveState();input.value='';quick.innerHTML='';if(step>=steps.length){const typing=document.createElement('div');typing.className='message';typing.innerHTML='<span class="bot-face">h</span><div class="bubble typing"><i></i><i></i><i></i></div>';messages.append(typing);setTimeout(()=>{typing.remove();bot("That’s everything I need. I’ve written your page, organized your links, and matched the design to your style. Let’s see your Halo.");setTimeout(()=>location.href='review.html',1100)},1000);return}setTimeout(render,450)}
+  function submitAnswer(value){if(!value.trim())return;user(value);haloState[steps[step].key]=value;step++;haloState.chatStep=step;saveState();input.value='';quick.innerHTML='';if(step>=steps.length){const typing=document.createElement('div');typing.className='message';typing.innerHTML='<span class="bot-face mygee-bot-mark"><span class="mygee-mark" aria-hidden="true"><img class="mygee-mark__dark" src="/assets/brand/mygee-mark-dark.jpg" width="32" height="32" alt=""><img class="mygee-mark__light" src="/assets/brand/mygee-mark-light.jpg" width="32" height="32" alt=""></span></span><div class="bubble typing"><i></i><i></i><i></i></div>';messages.append(typing);setTimeout(()=>{typing.remove();bot("That’s everything I need. I’ve written your page, organized your links, and matched the design to your style. Let’s see your MyGee.");setTimeout(()=>location.href='review.html',1100)},1000);return}setTimeout(render,450)}
   chatForm.addEventListener('submit',e=>{e.preventDefault();submitAnswer(input.value)});
   const cardIntro=haloState.cardOrdered?' Your Contactless card is reserved too—everything we build here will open when someone taps it.':'';
-  bot(`Hey ${haloState.name||'there'}! I’m Halo. I’ll turn what you share into a polished link in bio.${cardIntro} We’ll do this together—one easy question at a time.`);
+  bot(`Hey ${haloState.name||'there'}! I’m MyGee. I’ll turn what you share into a polished link in bio.${cardIntro} We’ll do this together—one easy question at a time.`);
   setTimeout(render,500);
 }
 
@@ -50,7 +50,7 @@ imageInput?.addEventListener('change',()=>{
 document.querySelector('[data-product-form]')?.addEventListener('submit',e=>{
   e.preventDefault();const data=new FormData(e.currentTarget);
   haloState.product={name:data.get('productName'),price:data.get('price'),stock:data.get('stock')};saveState();
-  productModal.hidden=true;appToast('Product published to your Halo');
+  productModal.hidden=true;appToast('Product published to your MyGee');
   setTimeout(()=>location.reload(),700);
 });
 const productList=document.querySelector('[data-product-list]');

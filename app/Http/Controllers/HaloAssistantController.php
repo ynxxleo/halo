@@ -33,19 +33,19 @@ class HaloAssistantController extends Controller
         $accountAction=$this->handleAccountAction($user,$data['content']);
         $reply=($commerceAction['reply']??null) ?? $accountAction
             ?? ($isTransactionDocument
-            ? 'Of course — I’ve prepared your complete transaction report as a CSV file. It includes only orders from your Halo account, and you can open it in Excel or Google Sheets.'
+            ? 'Of course — I’ve prepared your complete transaction report as a CSV file. It includes only orders from your MyGee account, and you can open it in Excel or Google Sheets.'
             : ($this->todaySalesReply($data['content'],$context) ?? $this->openAIReply($user,$data['content'],$context)));
         HaloAssistantMessage::create(['user_id'=>$user->id,'role'=>'assistant','content'=>$reply,'model'=>config('services.openai.model'),'metadata'=>['context_generated_at'=>now()->toIso8601String(),'action'=>$commerceAction['action']??null]]);
         return response()->json(['reply'=>$reply,'action'=>$commerceAction['action']??null,'attachment'=>$isTransactionDocument?[
             'url'=>route('halo-ai.transactions'),
             'label'=>'Download transaction report',
-            'filename'=>'halo-transactions-'.now()->format('Y-m-d').'.csv',
+            'filename'=>'mygee-transactions-'.now()->format('Y-m-d').'.csv',
         ]:null]);
     }
 
     public function transactions(Request $request):StreamedResponse
     {
-        $filename='halo-transactions-'.now()->format('Y-m-d').'.csv';
+        $filename='mygee-transactions-'.now()->format('Y-m-d').'.csv';
         $orders=$request->user()->sales()->with('items')->latest()->get();
         return response()->streamDownload(function() use($orders){
             $stream=fopen('php://output','w');
@@ -134,17 +134,17 @@ class HaloAssistantController extends Controller
         try{
             $response=Http::withToken(config('services.openai.key'))->acceptJson()->timeout(45)->retry(2,500)->post('https://api.openai.com/v1/responses',[
                 'model'=>config('services.openai.model','gpt-5.6-luna'),
-                'instructions'=>'You are Halo, a warm, capable and thoughtful assistant for creator businesses. Speak naturally, politely, and with quiet confidence—never robotic or overly enthusiastic. Address the user by first name when it feels natural. Answer account questions only from the supplied account snapshot; never invent revenue, sales, customers, or performance. Clearly distinguish account facts from recommendations. For growth questions, give practical, ethical experiments tailored to the available data and never promise virality. Use Nigerian naira for money. Keep private data private. If a request is unclear, ask one helpful follow-up question. Keep answers easy to scan and usually under 250 words. Format longer answers in clean Markdown: begin with one short summary sentence, use short headings only when helpful, put each numbered or bulleted item on its own line, leave a blank line between sections, and never place an entire list in one paragraph. Do not use tables unless the user asks for one.',
+                'instructions'=>'You are MyGee, a warm, capable and thoughtful assistant for creator businesses. Speak naturally, politely, and with quiet confidence—never robotic or overly enthusiastic. Address the user by first name when it feels natural. Answer account questions only from the supplied account snapshot; never invent revenue, sales, customers, or performance. Clearly distinguish account facts from recommendations. For growth questions, give practical, ethical experiments tailored to the available data and never promise virality. Use Nigerian naira for money. Keep private data private. If a request is unclear, ask one helpful follow-up question. Keep answers easy to scan and usually under 250 words. Format longer answers in clean Markdown: begin with one short summary sentence, use short headings only when helpful, put each numbered or bulleted item on its own line, leave a blank line between sections, and never place an entire list in one paragraph. Do not use tables unless the user asks for one.',
                 'input'=>array_merge([['role'=>'developer','content'=>'Current account snapshot: '.json_encode($context)]],$history,[['role'=>'user','content'=>$question]]),
                 'reasoning'=>['effort'=>'low'],'text'=>['verbosity'=>'medium'],
                 'safety_identifier'=>hash('sha256','halo-user-'.$user->id),
             ])->throw()->json();
             if($reply=$this->extractOutputText($response))return $reply;
-            Log::warning('Halo AI returned no output text',['user_id'=>$user->id,'response_id'=>$response['id']??null]);
+            Log::warning('MyGee AI returned no output text',['user_id'=>$user->id,'response_id'=>$response['id']??null]);
         }catch(\Throwable $exception){
-            Log::warning('Halo AI request failed',['user_id'=>$user->id,'error'=>$exception->getMessage()]);
+            Log::warning('MyGee AI request failed',['user_id'=>$user->id,'error'=>$exception->getMessage()]);
         }
-        return 'I’m sorry — I couldn’t reach my full analysis service just now. I can still help with your live Halo data: '.$this->localReply($question,$context);
+        return 'I’m sorry — I couldn’t reach my full analysis service just now. I can still help with your live MyGee data: '.$this->localReply($question,$context);
     }
 
     private function extractOutputText(array $response):?string

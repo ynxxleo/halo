@@ -19,7 +19,7 @@ class OnboardingController extends Controller
         'What are the most important things visitors should be able to do?',
         "Add your important links one per line using: Link name | URL\nExample: Book a consultation | https://cal.com/your-name",
         'Choose a visual direction: soft editorial, bold digital, minimal clean, or warm playful.',
-        'Choose the public address for your Halo page. This is not your email address. Enter a short name such as kemi-studio, which becomes '."https://halo.getcontactless.com.ng/kemi-studio".'.',
+        'Choose the public address for your MyGee page. This is not your email address. Enter a short name such as kemi-studio, which becomes '."https://mygee.ng/kemi-studio".'.',
         'Finally, add your social profile URLs—Instagram, X, TikTok, LinkedIn, YouTube, or Facebook—one per line.',
     ];
 
@@ -79,7 +79,7 @@ class OnboardingController extends Controller
             default => null,
         };
         $complete=$data['step']===6;
-        $reply=$complete ? 'That’s everything I need. Your Halo draft is ready to review.' : self::QUESTIONS[$data['step']+1];
+        $reply=$complete ? 'That’s everything I need. Your MyGee draft is ready to review.' : self::QUESTIONS[$data['step']+1];
         OnboardingMessage::create(['user_id'=>$request->user()->id,'role'=>'assistant','content'=>$reply,'step'=>$data['step']+1]);
         return response()->json(['reply'=>$reply,'complete'=>$complete,'redirect'=>$complete?route('review'):null]);
     }

@@ -42,3 +42,4 @@ database/database.sqlite
 !/storage/framework/testing/.gitignore
 /storage/framework/views/*
 !/storage/framework/views/.gitignore
+/bootstrap/cache/views/

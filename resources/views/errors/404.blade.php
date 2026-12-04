@@ -1,1 +1,1 @@
-@include('errors.template',['status'=>404,'label'=>'Lost link','headline'=>'This page slipped out of orbit.','message'=>'The Halo you’re looking for may have moved, changed its address, or is no longer published.'])
+@include('errors.template',['status'=>404,'label'=>'Lost link','headline'=>'This page slipped out of orbit.','message'=>'The MyGee you’re looking for may have moved, changed its address, or is no longer published.'])

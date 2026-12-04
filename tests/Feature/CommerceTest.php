@@ -59,7 +59,7 @@ class CommerceTest extends TestCase
             ->assertSee('#'.$order->number)
             ->assertSee('Halo Card')
             ->assertSee('Download receipt')
-            ->assertSee('Back to Leo Kings’'.'s Halo',false)
+            ->assertSee('Back to Leo Kings’'.'s MyGee',false)
             ->assertDontSee('Download Halo Card');
         $this->get(route('order.receipt',$order))->assertOk()->assertDownload('receipt-'.$order->number.'.html');
     }

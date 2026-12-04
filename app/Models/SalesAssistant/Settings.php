@@ -10,6 +10,8 @@ class Settings extends Model
 
     protected $guarded = ['id'];
 
+    protected $attributes = ['name' => 'MyGee'];
+
     protected function casts(): array
     {
         return ['enabled' => 'boolean', 'suspended' => 'boolean', 'emojis' => 'boolean', 'voice_enabled' => 'boolean', 'images_enabled' => 'boolean', 'auto_orders' => 'boolean', 'auto_payments' => 'boolean', 'business_hours' => 'array', 'delivery_rates' => 'array', 'pickup_enabled' => 'boolean', 'followup_rules' => 'array'];
