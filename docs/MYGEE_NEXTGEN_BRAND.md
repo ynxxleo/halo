@@ -1,5 +1,7 @@
 # MyGee marketing design — 5 December 2026
 
+Status: the user requested a visual revert after deployment. The four public marketing pages have been restored in source to the preceding MyGee release, retaining the supplied G logo and application branding. The historical artwork/layout assets remain available but are no longer referenced by these pages. Actual server page restoration uses the verified private page backup and still awaits terminal confirmation. The notes below record the redesign and its deployment history.
+
 The home, assistant, pricing and contact pages now present MyGee as a WhatsApp AI sales assistant. Forest green and lime lead the design, with sage, lilac and chalk surfaces, large editorial headings, and the user's original G symbol. Sign-in, dashboard links, real plan prices and purchase forms, contact validation, business pages and contactless products retain their existing destinations and behavior.
 
 ## Visual system and artwork

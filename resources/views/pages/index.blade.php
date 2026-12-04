@@ -1,42 +1,109 @@
-@extends('layouts.marketing')
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MyGee builds an AI-powered link in bio that learns what your audience wants.">
+  <title>MyGee — Your link, with a brain</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+@include('partials.brand-head')</head>
+<body><div class="page-preloader" aria-hidden="true"><div class="preloader-inner"><span class="preloader-brand">@include('partials.brand-mark') MyGee</span><span class="preloader-line"></span></div></div>
+  <main class="shell">
+    @include('partials.marketing-nav')
 
-@section('content')
-<section class="mg-hero">
-    <div class="mg-container mg-hero-grid">
-        <div class="mg-hero-copy">
-            <p class="mg-eyebrow"><span class="mg-asterisk" aria-hidden="true">✳</span> Meet your WhatsApp AI sales assistant</p>
-            <h1>Your next sale<br>starts with<br><span>a chat.</span></h1>
-            <p class="mg-lede">Big business energy. A little less back-and-forth. MyGee helps shoppers find your products, get answers and move towards checkout—with you in control.</p>
-            <div class="mg-actions"><a class="mg-button mg-button-lime" href="{{ auth()->check() ? route('dashboard') : route('register') }}">{{ auth()->check() ? 'Open dashboard' : 'Get started with MyGee' }}</a><a class="mg-text-link mg-text-link-light" href="#chat-demo">See a conversation</a></div>
-            <p class="mg-setup-note">Create your account, then connect WhatsApp. Setup, approval and plan availability apply.</p>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-orb"></span> AI-powered link in bio</div>
+        <h1>Your link,<br>with a <em>brain.</em></h1>
+        <p class="hero-lede">MyGee turns one tiny link into your smartest digital home—personalized, insightful, and unmistakably you.</p>
+        <div class="hero-actions">
+          <a class="pill pill-dark" href="{{ auth()->check()?route('dashboard'):route('register') }}">{{ auth()->check()?'Open dashboard':'Build my MyGee' }} <span>↗</span></a>
+          <button class="text-button" data-demo>See it in action <span class="play">▶</span></button>
         </div>
-        <div class="mg-hero-visual">
-            <figure class="mg-merchant-image"><img src="/assets/brand/nextgen/mygee-merchant-hero-v1.webp" alt="A boutique owner preparing a customer’s order while checking her phone" width="1024" height="1280" fetchpriority="high"><figcaption>For the business you’re building.</figcaption></figure>
-            <div class="mg-hero-note"><span class="mg-note-icon" aria-hidden="true">@include('partials.brand-mark', ['variant' => 'dark'])</span><div><b>Your products. Your personality.</b><p>A helpful conversation, from the first question.</p></div></div>
+        <div class="social-proof">
+          <div class="avatars" aria-hidden="true"><span>AN</span><span>MK</span><span>JL</span></div>
+          <p><strong>Loved by 12,000+ creators</strong><br><span>who refuse to look generic.</span></p>
         </div>
+      </div>
+
+      <div class="hero-grid" aria-label="MyGee product highlights">
+        <article class="feature feature-main">
+          <img src="/assets/halo-loop.png" alt="Iridescent glass loop floating on a lilac background">
+          <div class="feature-overlay">
+            <span class="tag tag-glass">Made for you</span>
+            <h2>One link.<br>Every version of you.</h2>
+            <a class="circle-link" href="maya.html" aria-label="View a live MyGee profile">↗</a>
+          </div>
+        </article>
+        <article class="feature feature-blue">
+          <div class="mini-top"><span class="tag">AI insights</span><span class="spark">✦</span></div>
+          <div class="chart" aria-hidden="true"><i style="height:35%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:70%"></i><i style="height:62%"></i><i style="height:88%"></i><i style="height:76%"></i></div>
+          <div><strong>+42%</strong><p>more clicks with smart ordering</p></div>
+        </article>
+        <article class="feature feature-pink">
+          <div class="mini-top"><span class="tag">Your vibe</span><span class="tiny-faces">✦ ✧</span></div>
+          <div class="phone-card">
+            <span class="profile-dot">S</span>
+            <b>Studio Sunday</b>
+            <small>designer · maker · human</small>
+            <i></i><i></i>
+          </div>
+          <p>Brand-perfect in a few taps.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="contactless-banner">
+      <div>
+        <span class="kicker">Meet Contactless</span>
+        <h2>Your MyGee,<br>in your hand.</h2>
+        <p>One premium NFC card that shares your live profile with a tap. Order the card, build your page with MyGee AI, and update it forever.</p>
+        <a class="pill pill-blue" href="{{ route('contactless') }}">Explore the card <span>↗</span></a>
+      </div>
+      <div class="landing-nfc-card">
+        <span class="brand">@include('partials.brand-mark') contactless</span>
+        <strong>Tap into you.</strong>
+        <small>mygee.ng/maya</small>
+        <i>)))</i>
+      </div>
+    </section>
+
+    <section class="trust">
+      <p>The link in bio for people going places.</p>
+      <div class="logo-row" aria-label="Featured customers"><span>NOTION</span><span>freelance</span><span>SONOS</span><span>metalab</span><span>◉ orbit</span></div>
+    </section>
+
+    <section class="section split" id="stories">
+      <div>
+        <span class="kicker">A living homepage</span>
+        <h2>It learns what<br>your people love.</h2>
+      </div>
+      <div class="section-copy">
+        <p>MyGee quietly studies what gets attention, then brings the right links to the right visitors. Less guessing. More connection.</p>
+        <a href="{{ auth()->check() ? route('halo-ai') : route('login') }}" class="underlink">{{ auth()->check() ? 'Ask MyGee AI' : 'Meet MyGee AI' }} ↗</a>
+      </div>
+    </section>
+
+    <section class="marketing-feature-section">
+      <div class="marketing-section-head"><span class="kicker">Everything in one place</span><h2>Built for the whole journey.</h2><p>Start with a conversation, publish a page, grow an audience, sell products, and share it in person without stitching together five different tools.</p></div>
+      <div class="marketing-card-grid"><article><span>01</span><h3>MyGee AI onboarding</h3><p>Describe your work in plain language. MyGee turns the conversation into a structured profile you can review before publishing.</p></article><article><span>02</span><h3>Creator commerce</h3><p>List digital products, physical goods, or services in naira. Track inventory and customer orders from one dashboard.</p></article><article><span>03</span><h3>Audience ownership</h3><p>Collect subscribers, understand link performance, export your contacts, and build relationships beyond an algorithm.</p></article><article><span>04</span><h3>Contactless sharing</h3><p>Connect a premium NFC card to your live page, direct URL, or contact card and change the destination whenever you need.</p></article></div>
+    </section>
+    <section class="marketing-steps"><div><span class="kicker">From idea to live</span><h2>Three steps.<br>One useful link.</h2></div><ol><li><b>Tell MyGee about you</b><p>Share your name, goals, audience, key links, and visual direction.</p></li><li><b>Review and refine</b><p>Edit every link, social account, phone number, product, color, and detail.</p></li><li><b>Publish and learn</b><p>Share your URL or NFC card and use real engagement data to improve it.</p></li></ol></section>
+    <section class="marketing-cta"><div><span class="kicker">Ready when you are</span><h2>Your next introduction can do more.</h2><p>Create a free MyGee or talk to our team about Contactless and Studio plans.</p></div><div>@auth<a class="pill pill-dark" href="{{ route('dashboard') }}">Open {{ strtok(auth()->user()->name,' ') }}’s dashboard ↗</a>@else<a class="pill pill-dark" href="{{ route('register') }}">Create my MyGee ↗</a>@endauth<a class="underlink" href="{{ route('contact') }}">Contact us</a></div></section>
+  </main>
+
+  <div class="demo-modal" role="dialog" aria-modal="true" aria-label="Product demo" hidden>
+    <button class="modal-close" aria-label="Close demo">×</button>
+    <div class="demo-stage">
+      @include('partials.brand-mark')
+      <h2>Meet the link that adapts.</h2>
+      <p>MyGee reorders your content for every visitor, so your best next click is always first.</p>
+      <a class="pill pill-blue" href="product.html">Explore product ↗</a>
     </div>
-</section>
-<section class="mg-capability-strip" aria-label="What MyGee helps with"><div class="mg-container"><span>Product questions</span><span aria-hidden="true">✳</span><span>Confirmed orders</span><span aria-hidden="true">✳</span><span>Verified payments</span><span aria-hidden="true">✳</span><span>Your human touch</span></div></section>
-<section class="mg-section mg-container" id="features">
-    <div class="mg-section-heading"><p class="mg-eyebrow">Made for the way you sell</p><h2>Less “hold on”.<br>More “let’s do this”.</h2><p>Your catalogue becomes part of the conversation. Your customers get a clearer next step.</p></div>
-    <div class="mg-benefits">
-        <article class="mg-benefit"><span class="mg-benefit-icon" aria-hidden="true">“</span><h3>Your products.<br>Clear answers.</h3><p>Help shoppers explore your catalogue with the product details, prices and stock you maintain.</p></article>
-        <article class="mg-benefit"><span class="mg-benefit-icon" aria-hidden="true">✓</span><h3>A conversation<br>with a next step.</h3><p>Build an order summary, get the customer’s confirmation, then share a Paystack payment link.</p></article>
-        <article class="mg-benefit"><span class="mg-benefit-icon" aria-hidden="true">↔</span><h3>Know when<br>to make it personal.</h3><p>Follow conversations in your inbox. Take over and pause automated replies when someone needs you.</p></article>
-    </div>
-</section>
-<section class="mg-demo-section" id="chat-demo">
-    <div class="mg-container mg-demo-grid">
-        <div class="mg-demo-copy"><p class="mg-eyebrow">A little hello. A lot of possibility.</p><h2>From “do you have…”<br>to “that’s the one”.</h2><p>See how MyGee can guide a product question, explain the next step at checkout, or hand the conversation back to you.</p><div class="mg-demo-controls" role="group" aria-label="Choose an example conversation"><button type="button" data-chat-scenario="products" aria-pressed="true">Product question</button><button type="button" data-chat-scenario="checkout" aria-pressed="false">Checkout</button><button type="button" data-chat-scenario="handoff" aria-pressed="false">Human handoff</button></div><p class="mg-demo-explainer" data-chat-explainer>Answers start with your catalogue, rather than guesswork.</p><a class="mg-text-link" href="{{ route('product') }}">Meet the assistant</a></div>
-        @include('partials.marketing-chat')
-    </div>
-</section>
-<section class="mg-section mg-container mg-image-feature">
-    <figure class="mg-sculpture"><img src="/assets/brand/nextgen/mygee-conversation-sculpture-v1.webp" alt="" width="1536" height="1024" loading="lazy" decoding="async"></figure>
-    <div><p class="mg-eyebrow">More than a text box</p><h2>Voice notes.<br>Pictures.<br>Good questions.</h2><p>Customers don’t always type what they need. Voice and image options help make more of the conversation, depending on your plan and completed setup.</p><a class="mg-button mg-button-forest" href="{{ route('pricing') }}">Find your fit</a></div>
-</section>
-<section class="mg-how" id="how-it-works"><div class="mg-container"><div class="mg-section-heading"><p class="mg-eyebrow">Make room for your next chapter</p><h2>Your business.<br>Now in conversation.</h2></div><div class="mg-steps"><article><span>01</span><h3>Start with what you sell.</h3><p>Add your products, photos, prices and stock. Bring in the answers your customers ask for most.</p></article><article><span>02</span><h3>Connect the dots.</h3><p>Complete WhatsApp setup and the required approvals. Configure payments and choose the options that fit your plan.</p></article><article><span>03</span><h3>Make it yours.</h3><p>Review your assistant’s tone and preferences, then activate when setup is complete. Your inbox keeps you close to the conversation.</p></article></div></div></section>
-<section class="mg-section mg-container mg-owner-section"><div><p class="mg-eyebrow">You’re still the boss</p><h2>AI that helps.<br>A business that’s yours.</h2><p>Orders need a customer’s confirmation. Payment status comes from Paystack. And when a conversation needs a human, you can step in.</p><div class="mg-owner-points"><span>Customer-confirmed orders</span><span>Provider-verified payments</span><span>Human takeover from your inbox</span></div><a class="mg-text-link" href="{{ route('product') }}#your-control">See how you stay in control</a></div><figure class="mg-brand-photo"><img src="/assets/brand/nextgen/mygee-tote-brand-v1.webp" alt="MyGee campaign artwork: a lime canvas bag on a sage chair" width="1024" height="1024" loading="lazy" decoding="async"></figure></section>
-<section class="mg-section mg-container mg-faq"><div><p class="mg-eyebrow">Before you say hello</p><h2>A few good<br>questions.</h2><a class="mg-text-link" href="{{ route('contact', ['topic' => 'whatsapp']) }}">Ask us something else</a></div><div class="mg-faq-list"><details><summary>How does MyGee know what I sell?</summary><p>It uses the products, prices, stock and business information you maintain. Keeping your catalogue current helps shoppers get useful answers.</p></details><details><summary>Can MyGee create an order without confirmation?</summary><p>A customer must review the order summary and explicitly confirm before the order is created.</p></details><details><summary>How do customers pay?</summary><p>After confirmation, customers can receive a Paystack payment link. Payment is checked with Paystack before the order is marked paid.</p></details><details><summary>Can I reply to a customer myself?</summary><p>Yes. Take over from your merchant inbox. Automated replies pause for that conversation while you handle it.</p></details><details><summary>When will automated replies start?</summary><p>After the required connection, approval, configuration and activation steps. Messages are processed at intervals, so replies may take a minute or longer.</p></details><details><summary>Do I still get my storefront and business page?</summary><p>Your MyGee business page and storefront remain available alongside the assistant, according to your plan.</p></details></div></section>
-<section class="mg-final-cta"><div class="mg-container"><p class="mg-eyebrow">Good conversations. Great business.</p><h2>Say hello to<br>your next chapter.</h2><div class="mg-actions"><a class="mg-button mg-button-forest" href="{{ auth()->check() ? route('dashboard') : route('register') }}">{{ auth()->check() ? 'Open your dashboard' : 'Create your MyGee' }}</a><a class="mg-text-link" href="{{ route('contact', ['topic' => 'whatsapp']) }}">Let’s talk about your setup</a></div><p class="mg-cta-note">WhatsApp AI features require an eligible plan and completed setup.</p></div></section>
-@endsection
+  </div>
+  <script src="/js/script.js"></script>
+<script src="/js/theme.js?v=mygee-1"></script></body>
+</html>
