@@ -35,9 +35,86 @@ final class ReleaseContinuity
 
     public static function write(string $path, string $content): void
     {
-        if (file_put_contents($path, $content, LOCK_EX) === false || ! chmod($path, 0600)) {
+        $temporary = tempnam(dirname($path), '.halo-private-');
+        if ($temporary === false) {
             throw new \RuntimeException('Could not write a private deployment file.');
         }
+        try {
+            if (! chmod($temporary, 0600) || file_put_contents($temporary, $content, LOCK_EX) !== strlen($content) || ! rename($temporary, $path)) {
+                throw new \RuntimeException('Could not write a private deployment file.');
+            }
+        } finally {
+            if (is_file($temporary)) {
+                unlink($temporary);
+            }
+        }
+    }
+
+    private static function templateManifest(string $path): array
+    {
+        if (! file_exists($path) && ! is_link($path)) {
+            $parent = dirname($path);
+            while (! file_exists($parent) && ! is_link($parent)) {
+                $parent = dirname($parent);
+            }
+            if (! is_dir($parent) || ! is_readable($parent) || ! is_executable($parent)) {
+                throw new \RuntimeException('STOP: could not inspect the mail template directory.');
+            }
+            return ['absent' => true];
+        }
+        if (! is_dir($path) || is_link($path) || ! is_readable($path) || ! is_executable($path)) {
+            throw new \RuntimeException('STOP: published mail templates need an explicit preservation plan.');
+        }
+        $files = [];
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::SELF_FIRST);
+        foreach ($iterator as $file) {
+            if ($file->isLink()) {
+                throw new \RuntimeException('STOP: published mail template symlinks need an explicit preservation plan.');
+            }
+            $relative = substr($file->getPathname(), strlen($path) + 1);
+            if ($file->isDir()) {
+                $files[$relative] = ['type' => 'directory'];
+            } elseif ($file->isFile()) {
+                $digest = hash_file('sha256', $file->getPathname());
+                if ($digest === false) {
+                    throw new \RuntimeException('STOP: could not compare published mail templates.');
+                }
+                $files[$relative] = ['type' => 'file', 'sha256' => $digest];
+            } else {
+                throw new \RuntimeException('STOP: unsupported published mail template entry.');
+            }
+        }
+        ksort($files);
+        return ['files' => $files];
+    }
+
+    public static function mailAtSource(array $mail, string $source, string $release): array
+    {
+        $oldPath = rtrim($source, '/').'/resources/views/vendor/mail';
+        $newPath = rtrim($release, '/').'/resources/views/vendor/mail';
+        if (($mail['markdown']['paths'] ?? []) !== [$newPath]) {
+            return $mail;
+        }
+        if (self::templateManifest($oldPath) !== self::templateManifest($newPath)) {
+            throw new \RuntimeException('STOP: published mail template contents differ between releases.');
+        }
+        $fallback = '/vendor/laravel/framework/src/Illuminate/Mail/resources/views';
+        if (! is_dir($source.$fallback) || ! is_dir($release.$fallback) ||
+            self::templateManifest($source.$fallback) !== self::templateManifest($release.$fallback)) {
+            throw new \RuntimeException('STOP: fallback mail template contents differ between releases.');
+        }
+        // Map only Laravel's single release-relative default. All mail
+        // credentials, sender fields, themes and other paths remain exact.
+        $mail['markdown']['paths'][0] = $oldPath;
+        return $mail;
+    }
+
+    private static function frameworkRuntime(): array
+    {
+        return [
+            'version' => \Composer\InstalledVersions::getVersion('laravel/framework'),
+            'reference' => \Composer\InstalledVersions::getReference('laravel/framework'),
+        ];
     }
 
     public static function identity(?array $db = null, ?callable $lookup = null): array
@@ -132,6 +209,8 @@ final class ReleaseContinuity
         self::write($backup.'/database.name', $name."\n");
         self::write($backup.'/source.env', $text);
         self::write($backup.'/continuity.json', json_encode(self::identity(), JSON_THROW_ON_ERROR));
+        self::write($backup.'/source.path', $source."\n");
+        self::write($backup.'/framework-runtime.json', json_encode(self::frameworkRuntime(), JSON_THROW_ON_ERROR));
         $size = \Illuminate\Support\Facades\DB::selectOne('SELECT COALESCE(SUM(DATA_LENGTH + INDEX_LENGTH), 0) AS bytes FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()');
         self::write($backup.'/database.bytes', (string) (int) $size->bytes."\n");
         echo "PASS active encryption key matches .env\nPASS standard persistent storage\nPASS transactional MySQL tables\n";
@@ -177,16 +256,46 @@ final class ReleaseContinuity
         self::boot($release);
         $before = json_decode(file_get_contents($backup.'/continuity.json'), true, flags: JSON_THROW_ON_ERROR);
         foreach (self::identity() as $group => $identity) {
+            $mappedMail = false;
+            if ($group === 'mail' && ($before[$group] ?? '') !== $identity && is_file($backup.'/source.path')) {
+                $source = rtrim(file_get_contents($backup.'/source.path'), "\r\n");
+                if (! is_dir($source) || realpath($source) === realpath($release)) {
+                    throw new \RuntimeException('STOP: invalid source reference for mail template comparison.');
+                }
+                $framework = json_decode(file_get_contents($backup.'/framework-runtime.json'), true, flags: JSON_THROW_ON_ERROR);
+                if ($framework !== self::frameworkRuntime()) {
+                    throw new \RuntimeException('STOP: Laravel runtime versions differ; review mail rendering first.');
+                }
+                $mail = self::mailAtSource(config('mail'), $source, $release);
+                $identity = hash('sha256', serialize($mail));
+                $mappedMail = true;
+            }
             if (! isset($before[$group]) || ! hash_equals($before[$group], $identity)) {
                 throw new \RuntimeException('STOP: runtime continuity mismatch: '.$group.'.');
             }
-            echo 'PASS preserved '.$group."\n";
+            echo 'PASS preserved '.$group.($mappedMail ? ' (default template path mapped; template contents match)' : '')."\n";
         }
         if (! app()->environment('production') || config('app.debug') || config('sales_assistant.enabled') || config('sales_assistant.simulator')) {
             throw new \RuntimeException('STOP: release feature/environment flags are incorrect.');
         }
         \Illuminate\Support\Facades\DB::select('select 1');
         echo "PASS database reachable with preserved settings\nPASS production flags; live assistant activation pending\n";
+    }
+
+    public static function sourceReference(string $source, string $backup): void
+    {
+        $source = realpath($source);
+        if ($source === false) {
+            throw new \RuntimeException('STOP: existing source folder is missing.');
+        }
+        self::boot($source);
+        $before = json_decode(file_get_contents($backup.'/continuity.json'), true, flags: JSON_THROW_ON_ERROR);
+        if ($before !== self::identity()) {
+            throw new \RuntimeException('STOP: source settings changed since the backup; refresh preparation first.');
+        }
+        self::write($backup.'/source.path', $source."\n");
+        self::write($backup.'/framework-runtime.json', json_encode(self::frameworkRuntime(), JSON_THROW_ON_ERROR));
+        echo "PASS source settings still match the private backup\n";
     }
 }
 
@@ -198,6 +307,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
             'snapshot' => ReleaseContinuity::snapshot($argv[2], $argv[3]),
             'configure' => ReleaseContinuity::configure($argv[2], $argv[3], $argv[4], $argv[5]),
             'verify' => ReleaseContinuity::verify($argv[2], $argv[3]),
+            'source-reference' => ReleaseContinuity::sourceReference($argv[2], $argv[3]),
             default => throw new \RuntimeException('Unknown deployment support action.'),
         };
     } catch (\Throwable $error) {

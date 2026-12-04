@@ -9,6 +9,143 @@ require_once __DIR__.'/../../scripts/release-continuity.php';
 
 class ReleaseContinuityTest extends TestCase
 {
+    private ?string $templateRoot = null;
+
+    protected function tearDown(): void
+    {
+        if ($this->templateRoot !== null) {
+            $entries = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->templateRoot, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
+            foreach ($entries as $entry) {
+                if ($entry->isDir() && ! $entry->isLink()) {
+                    rmdir($entry->getPathname());
+                } else {
+                    unlink($entry->getPathname());
+                }
+            }
+            rmdir($this->templateRoot);
+        }
+        parent::tearDown();
+    }
+
+    private function mailFixture(bool $published = false): array
+    {
+        $this->templateRoot = tempnam(sys_get_temp_dir(), 'halo-mail-test-');
+        unlink($this->templateRoot);
+        mkdir($this->templateRoot, 0700);
+        $source = $this->templateRoot.'/source';
+        $release = $this->templateRoot.'/release';
+        foreach ([$source, $release] as $root) {
+            $fallback = $root.'/vendor/laravel/framework/src/Illuminate/Mail/resources/views';
+            mkdir($fallback, 0700, true);
+            file_put_contents($fallback.'/message.blade.php', 'identical fallback fixture');
+            mkdir($root.'/resources/views', 0700, true);
+            if ($published) {
+                mkdir($root.'/resources/views/vendor/mail', 0700, true);
+                file_put_contents($root.'/resources/views/vendor/mail/header.blade.php', 'identical published fixture');
+            }
+        }
+        $mail = ['default' => 'smtp', 'mailers' => ['smtp' => ['password' => 'fixture-password']], 'from' => ['address' => 'fixture@example.invalid'], 'markdown' => ['theme' => 'default', 'paths' => [$release.'/resources/views/vendor/mail']]];
+        $before = $mail;
+        $before['markdown']['paths'][0] = $source.'/resources/views/vendor/mail';
+        return [$source, $release, $mail, $before];
+    }
+
+    public function test_only_the_default_mail_path_is_mapped_when_published_templates_are_absent(): void
+    {
+        [$source, $release, $mail, $before] = $this->mailFixture();
+        $this->assertSame($before, ReleaseContinuity::mailAtSource($mail, $source, $release));
+        $this->assertSame($release.'/resources/views/vendor/mail', $mail['markdown']['paths'][0]);
+    }
+
+    public function test_identical_published_and_fallback_templates_allow_the_default_path_mapping(): void
+    {
+        [$source, $release, $mail, $before] = $this->mailFixture(true);
+        $this->assertSame($before, ReleaseContinuity::mailAtSource($mail, $source, $release));
+    }
+
+    public function test_path_mapping_does_not_hide_changed_mail_credentials_or_sender_settings(): void
+    {
+        [$source, $release, $mail, $before] = $this->mailFixture();
+        foreach (['password', 'sender', 'theme'] as $change) {
+            $changed = $mail;
+            match ($change) {
+                'password' => $changed['mailers']['smtp']['password'] = 'different-password',
+                'sender' => $changed['from']['address'] = 'different@example.invalid',
+                'theme' => $changed['markdown']['theme'] = 'different',
+            };
+            $this->assertNotSame(hash('sha256', serialize($before)), hash('sha256', serialize(ReleaseContinuity::mailAtSource($changed, $source, $release))));
+        }
+    }
+
+    public function test_custom_extra_and_nonstandard_index_mail_paths_remain_strict(): void
+    {
+        [$source, $release, $mail] = $this->mailFixture();
+        foreach ([[$release.'/custom/mail'], [$release.'/resources/views/vendor/mail', $release.'/custom/mail'], [1 => $release.'/resources/views/vendor/mail']] as $paths) {
+            $mail['markdown']['paths'] = $paths;
+            $this->assertSame($mail, ReleaseContinuity::mailAtSource($mail, $source, $release));
+        }
+    }
+
+    public function test_changed_published_template_content_blocks_path_mapping(): void
+    {
+        [$source, $release, $mail] = $this->mailFixture(true);
+        file_put_contents($release.'/resources/views/vendor/mail/header.blade.php', 'changed published fixture');
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('published mail template contents differ');
+        ReleaseContinuity::mailAtSource($mail, $source, $release);
+    }
+
+    public function test_changed_fallback_template_content_blocks_mapping_even_with_the_same_dependencies(): void
+    {
+        [$source, $release, $mail] = $this->mailFixture();
+        file_put_contents($release.'/vendor/laravel/framework/src/Illuminate/Mail/resources/views/message.blade.php', 'changed fallback fixture');
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('fallback mail template contents differ');
+        ReleaseContinuity::mailAtSource($mail, $source, $release);
+    }
+
+    public function test_a_regular_file_at_the_template_root_is_not_treated_as_absent(): void
+    {
+        [$source, $release, $mail] = $this->mailFixture();
+        mkdir($release.'/resources/views/vendor', 0700);
+        file_put_contents($release.'/resources/views/vendor/mail', 'file fixture');
+        $this->expectException(\RuntimeException::class);
+        ReleaseContinuity::mailAtSource($mail, $source, $release);
+    }
+
+    public function test_a_broken_template_symlink_is_not_treated_as_absent(): void
+    {
+        [$source, $release, $mail] = $this->mailFixture();
+        mkdir($release.'/resources/views/vendor', 0700);
+        symlink($release.'/missing', $release.'/resources/views/vendor/mail');
+        $this->expectException(\RuntimeException::class);
+        ReleaseContinuity::mailAtSource($mail, $source, $release);
+    }
+
+    public function test_template_tree_symlinks_block_mapping(): void
+    {
+        [$source, $release, $mail] = $this->mailFixture(true);
+        symlink($release.'/missing', $release.'/resources/views/vendor/mail/link');
+        $this->expectException(\RuntimeException::class);
+        ReleaseContinuity::mailAtSource($mail, $source, $release);
+    }
+
+    public function test_an_unreadable_ancestor_is_not_treated_as_an_absent_template_directory(): void
+    {
+        [$source, $release, $mail] = $this->mailFixture();
+        $parent = $release.'/resources/views/vendor';
+        mkdir($parent, 0000);
+        try {
+            if (is_readable($parent)) {
+                $this->markTestSkipped('The current user can read directories without read permission.');
+            }
+            $this->expectException(\RuntimeException::class);
+            ReleaseContinuity::mailAtSource($mail, $source, $release);
+        } finally {
+            chmod($parent, 0700);
+        }
+    }
+
     public function test_private_mysql_options_escape_control_characters_and_quotes(): void
     {
         $this->assertSame('"a\\\\b\\"c\\nd\\re\\tf#;"', ReleaseContinuity::option("a\\b\"c\nd\re\tf#;"));
