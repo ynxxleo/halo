@@ -18,7 +18,10 @@ class NextgenPagesTest(unittest.TestCase):
         self.release.mkdir(parents=True)
         self.bin = self.home / "bin"
         self.bin.mkdir()
+        self.tmp = self.home / "tmp"
+        self.tmp.mkdir()
         self.env = dict(os.environ, HOME=str(self.home), PATH=str(self.bin) + os.pathsep + os.environ["PATH"],
+                        TMPDIR=str(self.tmp),
                         GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull,
                         GIT_AUTHOR_NAME="Deployment Test", GIT_AUTHOR_EMAIL="test@example.invalid",
                         GIT_COMMITTER_NAME="Deployment Test", GIT_COMMITTER_EMAIL="test@example.invalid")
@@ -56,6 +59,7 @@ class NextgenPagesTest(unittest.TestCase):
         self.target = self.git("rev-parse", "HEAD").strip()
         self.git("checkout", "--quiet", "--detach", self.old)
         (self.release / ".env").write_text("APP_NAME=Original\nAPP_KEY=fixture-only\n")
+        (self.release / ".env").chmod(0o600)
         (self.release / ".deployment-backup-path").write_text("fixture-marker")
         (self.release / "bootstrap/cache/config.php").write_text("original runtime cache")
         (self.home / "domain/public_html").symlink_to(self.release / "public", target_is_directory=True)
@@ -148,6 +152,7 @@ if args == ['artisan', 'route:cache']:
         self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.old)
         self.assertEqual((self.release / ".env").read_text(), (self.backup() / "original.env").read_text())
         self.assertEqual((self.release / "bootstrap/cache/config.php").read_text(), "original runtime cache")
+        self.assertEqual((self.release / "public/css/baseline.txt").stat().st_mode & 0o777, 0o644)
         self.assertFalse((self.release / "bootstrap/cache/routes-v7.php").exists())
         self.assertFalse((self.backup().parent / ".nextgen-pages.lock").exists())
 
@@ -231,6 +236,142 @@ if args == ['artisan', 'route:cache']:
         self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.old)
         self.assert_persistent_storage()
         self.assertFalse((self.home / "halo-deployment-backups").exists())
+
+    def test_public_assets_are_readable_and_private_backups_stay_private(self):
+        result = self.apply()
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        public_files = [self.release / "public/css/mygee-marketing.css",
+                        self.release / "public/js/mygee-marketing.js"]
+        public_files.extend((self.release / "public/assets/brand/nextgen").glob("*.webp"))
+        for path in public_files:
+            self.assertEqual(path.stat().st_mode & 0o777, 0o644, str(path))
+        self.assertEqual((self.release / "public/assets/brand/nextgen").stat().st_mode & 0o777, 0o755)
+        self.assertEqual((self.release / ".env").stat().st_mode & 0o777, 0o600)
+        self.assertEqual((self.backup() / "pages.tar.gz").stat().st_mode & 0o777, 0o600)
+        self.assertNotIn("< <(", self.runner.read_text())
+
+    def test_incoming_collision_handles_spaces_newlines_and_dangling_symlinks(self):
+        for index, name in enumerate(["new file.txt", "new\nfile.txt", "dangling-link"]):
+            with self.subTest(name=name):
+                self.git("checkout", "--quiet", "--detach", self.target)
+                path = self.release / "public/assets" / name
+                path.write_text("incoming asset")
+                self.git("add", "--", str(path.relative_to(self.release)))
+                self.git("commit", "--quiet", "-m", "fixture incoming path")
+                self.target = self.git("rev-parse", "HEAD").strip()
+                self.git("checkout", "--quiet", "--detach", self.old)
+                if index == 2:
+                    path.symlink_to(self.home / "nonexistent")
+                else:
+                    path.write_text("preserve existing file")
+                result = self.apply()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("A newly tracked path already exists", result.stderr)
+                self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.old)
+                self.assertFalse((self.home / "halo-deployment-backups").exists())
+                self.assertFalse(list(self.tmp.glob("mygee-incoming-*")))
+                path.unlink()
+
+    def test_failed_incoming_inspection_stops_and_cleans_temporary_file(self):
+        real_git = shutil.which("git")
+        wrapper = self.bin / "git"
+        wrapper.write_text('''#!/usr/bin/env python3
+import os, sys
+if '-z' in sys.argv and '--diff-filter=A' in sys.argv:
+    sys.exit(23)
+os.execv(REAL_GIT, [REAL_GIT] + sys.argv[1:])
+'''.replace('REAL_GIT', repr(real_git)))
+        wrapper.chmod(0o755)
+        result = self.apply()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Could not inspect incoming paths", result.stderr)
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.old)
+        self.assertFalse(list(self.tmp.glob("mygee-incoming-*")))
+        self.assertFalse((self.home / "halo-deployment-backups").exists())
+
+    def test_failed_incoming_temporary_file_creation_stops_before_mutation(self):
+        wrapper = self.bin / "mktemp"
+        wrapper.write_text("#!/usr/bin/env bash\nexit 24\n")
+        wrapper.chmod(0o755)
+        result = self.apply()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Could not create the private incoming-path list", result.stderr)
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.old)
+        self.assertFalse((self.home / "halo-deployment-backups").exists())
+
+    def test_already_applied_target_handles_empty_incoming_list(self):
+        self.git("checkout", "--quiet", "--detach", self.target)
+        result = self.apply()
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.target)
+        self.assertFalse(list(self.tmp.glob("mygee-incoming-*")))
+
+    def test_asset_symlink_cannot_change_private_file_permissions(self):
+        private_file = self.home / "private-sentinel"
+        private_file.write_text("private fixture")
+        private_file.chmod(0o600)
+        self.git("checkout", "--quiet", "--detach", self.target)
+        path = self.release / "public/assets/brand/nextgen/mygee-merchant-hero-v1.webp"
+        path.unlink()
+        path.symlink_to(private_file)
+        self.git("add", "--", str(path.relative_to(self.release)))
+        self.git("commit", "--quiet", "-m", "fixture unexpected asset symlink")
+        self.target = self.git("rev-parse", "HEAD").strip()
+        self.git("checkout", "--quiet", "--detach", self.old)
+        result = self.apply()
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.old)
+        self.assertEqual(private_file.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(private_file.read_text(), "private fixture")
+
+    def test_private_repair_fixes_live_modes_and_saved_restore_without_checkout(self):
+        result = self.apply()
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        backup = self.backup()
+        restore = backup / "restore-pages.sh"
+        legacy = restore.read_text().replace('tar -xzpf "$backup/pages.tar.gz"', 'tar -xzf "$backup/pages.tar.gz"')
+        restore.write_text(legacy)
+        image_dir = self.release / "public/assets/brand/nextgen"
+        files = [self.release / "public/css/mygee-marketing.css", self.release / "public/js/mygee-marketing.js"]
+        files.extend(image_dir.glob("*.webp"))
+        for path in files:
+            path.chmod(0o600)
+        image_dir.chmod(0o700)
+        before_env = (self.release / ".env").read_bytes()
+        before_checksums = (backup / "SHA256SUMS").read_bytes()
+        for attempt in range(2):
+            repaired = subprocess.run([shutil.which("php"), str(ROOT / "scripts/repair-mygee-public-assets.php"),
+                                       str(self.release), str(backup)], env=self.env, capture_output=True, text=True)
+            self.assertEqual(repaired.returncode, 0, repaired.stdout + repaired.stderr)
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.target)
+        self.assertEqual((self.release / ".env").read_bytes(), before_env)
+        self.assertEqual((backup / "SHA256SUMS").read_bytes(), before_checksums)
+        self.assertEqual((backup / "restore-pages.before-permission-fix.sh").read_text(), legacy)
+        self.assertEqual((backup / "restore-pages.before-permission-fix.sh").stat().st_mode & 0o777, 0o600)
+        self.assertEqual(restore.stat().st_mode & 0o777, 0o700)
+        for path in files:
+            self.assertEqual(path.stat().st_mode & 0o777, 0o644)
+        self.assertEqual(image_dir.stat().st_mode & 0o777, 0o755)
+        restored = subprocess.run(["bash", str(restore)], env=self.env, capture_output=True, text=True)
+        self.assertEqual(restored.returncode, 0, restored.stdout + restored.stderr)
+        self.assertEqual((self.release / "public/css/baseline.txt").stat().st_mode & 0o777, 0o644)
+
+    def test_private_repair_rejects_asset_symlink_before_changing_permissions(self):
+        result = self.apply()
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        image_dir = self.release / "public/assets/brand/nextgen"
+        image_dir.chmod(0o700)
+        private_file = self.home / "private-sentinel"
+        private_file.write_text("private fixture")
+        private_file.chmod(0o600)
+        image = image_dir / "mygee-merchant-hero-v1.webp"
+        image.unlink()
+        image.symlink_to(private_file)
+        repaired = subprocess.run([shutil.which("php"), str(ROOT / "scripts/repair-mygee-public-assets.php"),
+                                   str(self.release)], env=self.env, capture_output=True, text=True)
+        self.assertNotEqual(repaired.returncode, 0)
+        self.assertEqual(private_file.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(image_dir.stat().st_mode & 0o777, 0o700)
 
 
 if __name__ == "__main__":

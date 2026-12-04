@@ -22,7 +22,7 @@ cd -- "$release"
 [[ $(git cat-file -t "$target") == commit ]] || stop 'Fetch the reviewed commit first.'
 old_head=$(git rev-parse HEAD)
 case "$old_head" in
-    e12909f4da6f45979b7b86f0e849dcedd4e89411|f09a1dbb20148193c103eb711d898839be466937|"$target") ;;
+    e12909f4da6f45979b7b86f0e849dcedd4e89411|f09a1dbb20148193c103eb711d898839be466937|c316326015cec2e7ccacd39da8e6adace507f73c|4a0cb841f6f91a4145bce87fda6f07cc4bbe18c9|"$target") ;;
     *) stop 'The current commit differs from the reviewed deployed releases.' ;;
 esac
 git merge-base --is-ancestor "$old_head" "$target" || stop 'The target must descend from the current release.'
@@ -69,9 +69,16 @@ deployment_tree_is_clean || stop 'Tracked server changes must be reviewed before
 if [[ -n $expected_storage ]]; then
     printf 'PASS established shared storage link; only expected Git housekeeping deletions\n'
 fi
-while IFS= read -r path; do
+# DirectAdmin's jailed shell may not expose /dev/fd for process substitution.
+# Use a private, NUL-delimited file so errors and unusual filenames are handled.
+incoming_list=$(mktemp "${TMPDIR:-/tmp}/mygee-incoming-XXXXXX") || stop 'Could not create the private incoming-path list.'
+trap 'rm -f -- "$incoming_list"' EXIT
+git diff --no-renames --name-only --diff-filter=A -z "$old_head" "$target" -- > "$incoming_list" || stop 'Could not inspect incoming paths.'
+while IFS= read -r -d '' path; do
     [[ ! -e $path && ! -L $path ]] || stop "A newly tracked path already exists on the server: $path"
-done < <(git diff --name-only --diff-filter=A "$old_head" "$target")
+done < "$incoming_list"
+rm -f -- "$incoming_list"
+trap - EXIT
 [[ -f bootstrap/cache/config.php ]] || stop 'The active configuration cache is required for continuity checks.'
 [[ -L "$release/../public_html" && $(cd -- "$release/../public_html" && pwd -P) == "$release/public" ]] || stop 'The active web root must point to this release public directory.'
 for path in resources/views public/css public/js public/assets; do
@@ -116,7 +123,7 @@ cd -- "$release"
 deployment_tree_is_clean || { printf 'STOP: tracked server files changed; review before reverting.\n' >&2; exit 1; }
 (cd -- "$backup" && "${hash_command[@]}" -c SHA256SUMS)
 # Preserve any later configuration changes: this manual restore only restores pages.
-tar -xzf "$backup/pages.tar.gz" -C "$release"
+tar -xzpf "$backup/pages.tar.gz" -C "$release"
 php artisan view:cache
 printf 'RESTORED the backed-up public pages. Application data and current environment were preserved.\n'
 printf 'The restored tracked pages are intentional local changes; review them before the next Git update.\n'
@@ -133,13 +140,16 @@ rollback() {
     if [[ -z $expected_storage ]] || check_shared_storage; then
         git checkout --detach "$old_head" || rollback_failed=1
         [[ -z $expected_storage ]] || check_shared_storage || rollback_failed=1
+        # Git checkout inherits the private umask; recover the original public
+        # file modes as well as page contents from the verified archive.
+        tar -xzpf "$backup/pages.tar.gz" -C "$release" || rollback_failed=1
     else
         rollback_failed=1
     fi
     cp -- "$backup/original.env" .env || rollback_failed=1
     chmod 600 .env || rollback_failed=1
     find bootstrap/cache -maxdepth 1 -type f -name '*.php' -delete || rollback_failed=1
-    tar -xzf "$backup/runtime-cache.tar.gz" -C "$release" || rollback_failed=1
+    tar -xzpf "$backup/runtime-cache.tar.gz" -C "$release" || rollback_failed=1
     [[ $(git rev-parse HEAD) == "$old_head" ]] || rollback_failed=1
     cmp -s .env "$backup/original.env" || rollback_failed=1
     if [[ $rollback_failed == 0 ]]; then
@@ -155,6 +165,25 @@ trap 'false' INT TERM
 [[ -z $expected_storage ]] || check_shared_storage
 git checkout --detach "$target"
 [[ -z $expected_storage ]] || check_shared_storage
+# Keep backups/configuration private while making only public campaign assets
+# readable by nginx, which may serve static files as a different account.
+for directory in public public/css public/js public/assets public/assets/brand public/assets/brand/nextgen; do
+    if [[ ! -d $directory || -L $directory ]]; then
+        printf "STOP: unexpected public directory: %s\n" "$directory" >&2
+        false
+    fi
+    chmod 755 "$directory"
+done
+for asset in public/css/mygee-marketing.css public/js/mygee-marketing.js \
+    public/assets/brand/nextgen/mygee-merchant-hero-v1.webp \
+    public/assets/brand/nextgen/mygee-conversation-sculpture-v1.webp \
+    public/assets/brand/nextgen/mygee-tote-brand-v1.webp; do
+    if [[ ! -f $asset || -L $asset ]]; then
+        printf "STOP: unexpected public asset: %s\n" "$asset" >&2
+        false
+    fi
+    chmod 644 "$asset"
+done
 php scripts/rebrand-mygee.php prepare
 php artisan config:cache
 php scripts/rebrand-mygee.php verify
@@ -163,7 +192,8 @@ php artisan view:cache
 for image in mygee-merchant-hero-v1 mygee-conversation-sculpture-v1 mygee-tote-brand-v1; do
     [[ -s public/assets/brand/nextgen/$image.webp ]]
 done
-[[ -s public/css/mygee-marketing.css && -s public/js/mygee-marketing.js ]]
+[[ -s public/css/mygee-marketing.css ]]
+[[ -s public/js/mygee-marketing.js ]]
 trap - ERR INT TERM
 printf 'APPLIED MyGee marketing pages at %s\n' "$target"
 printf 'Private page backup: %s\n' "$backup"
