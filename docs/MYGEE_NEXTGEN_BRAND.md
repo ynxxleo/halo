@@ -1,0 +1,43 @@
+# MyGee marketing design — 5 December 2026
+
+The home, assistant, pricing and contact pages now present MyGee as a WhatsApp AI sales assistant. Forest green and lime lead the design, with sage, lilac and chalk surfaces, large editorial headings, and the user's original G symbol. Sign-in, dashboard links, real plan prices and purchase forms, contact validation, business pages and contactless products retain their existing destinations and behavior.
+
+## Visual system and artwork
+
+| Role | Value |
+| --- | --- |
+| Forest / main text | `#18382e` |
+| Deep forest | `#122a23` |
+| Lime / primary action | `#e4ed77` |
+| Sage / supporting surface | `#c7dac7` |
+| Lilac / demonstration surface | `#e8ddff` |
+| Chalk / page surface | `#f7f8f2` |
+| Headings | Manrope, sans-serif fallback |
+| Body | DM Sans, sans-serif fallback |
+| Wordmark accent | Georgia, serif fallback |
+
+Three assets were generated with the built-in image generation tool and visually inspected: a boutique-owner portrait, sculptural chat bubbles, and a MyGee canvas tote. The exact final prompts are in [mygee-nextgen-prompts.json](mygee-nextgen-prompts.json). Original PNG masters are retained in the development workspace under `output/imagegen/mygee-nextgen/`; versioned WebP files in `public/assets/brand/nextgen/` total approximately 404 KiB. The original G images remain unchanged.
+
+The public layout, styles and scripts are separate from dashboard and authentication layouts. The example chat uses three deterministic, explicitly fictional scenarios. It makes no API requests, takes no payments and sends no WhatsApp messages. Copy explains required setup and plan eligibility; no customer testimonials, performance figures or live activity indicators are invented.
+
+## Backups and deployment
+
+Before changing pages, both the existing development workspace and clean release pages/assets were archived privately, decompressed and checked. The local manifest records their SHA-256 checksums. Git tag `backup/mygee-pages-before-nextgen-20261204` identifies the preceding MyGee branding release.
+
+The actual server may still have the earlier Halo release. **Do not check out the target before running the new updater from a private temporary file.** Fetch the reviewed commit, extract `scripts/apply-nextgen-pages.sh` using `git show COMMIT:scripts/apply-nextgen-pages.sh`, and run that private copy with the existing application directory and full reviewed commit SHA.
+
+The updater accepts only the previously reviewed deployed commits or an already-applied target. It requires clean tracked files, unchanged dependencies, the expected active webroot, a cached production configuration, and no collision with newly tracked paths. It takes an account-level deployment lock, archives the actual current templates/CSS/JS/assets and runtime caches, and saves the current environment and commit in a private backup directory outside the webroot. Archives and checksums must pass before checkout.
+
+It then applies the existing display-name continuity helper, pins active session/cache namespaces, rebuilds configuration/routes/views, and checks that all artwork is present. It never runs migrations, seeds, key generation, database restoration, provider activation or a global cache flush. On failure or interruption it attempts to restore the preceding commit, exact environment and runtime caches, and reports recovery failure explicitly.
+
+For a later visual revert, the printed private `restore-pages.sh` restores only the archived templates and public assets, then rebuilds views. It preserves the current environment and all customer data. It refuses a changed Git revision or dirty tracked files. Restored pages become intentional local changes that need review before the next Git update; newly added, unused assets may remain. This is a page backup, not a coordinated database snapshot.
+
+## Validation and remaining hosting checks
+
+- Full application suite: **132 tests / 623 assertions passed**, with a disposable key and test database.
+- All Blade templates compiled; rendered homepage asset references exist.
+- JavaScript and shell syntax and Git whitespace checks passed.
+- Three disposable deployment integration tests passed: real Git/tar backup before checkout and manual page restoration, automatic recovery after forced configuration failure, and refusal of dirty tracked files. PHP processes in these shell tests are inert fixtures; production continuity checks are handled by the separately tested PHP helper.
+- Generated artwork was inspected. Browser visual and authenticated acceptance checks remain outstanding because the browser runtime fails during initialization.
+
+The server update still requires execution in the hosting terminal. Afterward verify the four public pages, navigation, mobile menu, fictional chat controls, login, real plan forms and contact validation. Verify trusted HTTPS separately; the last certificate check found a self-signed certificate. Existing cron/provider setup and disabled automation flags are not changed by this marketing update.

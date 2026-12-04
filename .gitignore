@@ -43,3 +43,6 @@ database/database.sqlite
 /storage/framework/views/*
 !/storage/framework/views/.gitignore
 /bootstrap/cache/views/
+/backups/
+/output/imagegen/
+/output/mygee-nextgen-preview/
