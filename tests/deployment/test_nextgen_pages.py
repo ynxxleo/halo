@@ -1,6 +1,7 @@
 """Verify real Git/tar backups and recovery; PHP commands are inert fixtures."""
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -29,6 +30,15 @@ class NextgenPagesTest(unittest.TestCase):
         for directory in ["public/css", "public/js", "public/assets"]:
             (self.release / directory / "baseline.txt").write_text("original asset")
         (self.release / "scripts/release-continuity.php").write_text("fixture")
+        self.storage_markers = [
+            "app/private/.gitignore", "app/public/.gitignore", "framework/cache/.gitignore",
+            "framework/sessions/.gitignore", "framework/testing/.gitignore",
+            "framework/views/.gitignore", "logs/.gitignore",
+        ]
+        for name in self.storage_markers:
+            path = self.release / "storage" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("*\n!.gitignore\n" if name.startswith("framework/") else "")
         self.git("init", "--quiet")
         self.git("add", ".")
         self.git("commit", "--quiet", "-m", "fixture original")
@@ -86,6 +96,33 @@ if args == ['artisan', 'route:cache']:
     def backup(self):
         return next((self.home / "halo-deployment-backups").glob("pages-*"))
 
+    def shared_storage(self):
+        source = self.home / "original"
+        source.mkdir()
+        (source / "artisan").write_text("original application")
+        (self.release / "storage").rename(source / "storage")
+        (self.release / "storage").symlink_to(source / "storage", target_is_directory=True)
+        original_backup = self.home / "original-private-backup"
+        original_backup.mkdir(mode=0o700)
+        (original_backup / "source.path").write_text(str(source) + "\n")
+        (self.release / ".deployment-backup-path").write_text(str(original_backup) + "\n")
+        self.persistent = source / "storage"
+        self.sentinels = {
+            "app/public/customer-upload.txt": b"existing upload",
+            "framework/sessions/customer-session": b"existing session",
+            "logs/application.log": b"existing log",
+        }
+        for name, content in self.sentinels.items():
+            (self.persistent / name).write_bytes(content)
+
+    def assert_persistent_storage(self):
+        self.assertTrue((self.release / "storage").is_symlink())
+        self.assertEqual((self.release / "storage").resolve(), self.persistent)
+        for name, content in self.sentinels.items():
+            self.assertEqual((self.persistent / name).read_bytes(), content)
+        for name in self.storage_markers:
+            self.assertTrue((self.persistent / name).is_file())
+
     def test_backups_precede_checkout_and_manual_restore_preserves_later_environment(self):
         result = self.apply()
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
@@ -120,6 +157,79 @@ if args == ['artisan', 'route:cache']:
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Tracked server changes", result.stderr)
         self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.old)
+        self.assertFalse((self.home / "halo-deployment-backups").exists())
+
+    def test_established_storage_symlink_survives_update_and_page_restore(self):
+        self.shared_storage()
+        result = self.apply()
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("PASS established shared storage link", result.stdout)
+        self.assert_persistent_storage()
+        restored = subprocess.run(["bash", str(self.backup() / "restore-pages.sh")], env=self.env,
+                                  capture_output=True, text=True)
+        self.assertEqual(restored.returncode, 0, restored.stderr + restored.stdout)
+        self.assertEqual((self.release / "resources/views/home.blade.php").read_text(), "old page")
+        self.assert_persistent_storage()
+
+    def test_established_storage_symlink_survives_failed_update_recovery(self):
+        self.shared_storage()
+        result = self.apply(fail=True)
+        self.assertEqual(result.returncode, 17, result.stderr + result.stdout)
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.old)
+        self.assertEqual((self.release / ".env").read_text(), (self.backup() / "original.env").read_text())
+        self.assert_persistent_storage()
+
+    def test_missing_housekeeping_in_regular_storage_is_rejected(self):
+        shutil.rmtree(self.release / "storage")
+        (self.release / "storage").mkdir()
+        result = self.apply()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.old)
+        self.assertFalse((self.home / "halo-deployment-backups").exists())
+
+    def test_wrong_and_broken_storage_links_are_rejected(self):
+        self.shared_storage()
+        wrong = self.home / "wrong-storage"
+        wrong.mkdir()
+        for destination in [wrong, self.home / "missing-storage"]:
+            with self.subTest(destination=destination.name):
+                (self.release / "storage").unlink()
+                (self.release / "storage").symlink_to(destination, target_is_directory=True)
+                result = self.apply()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.old)
+                self.assertFalse((self.home / "halo-deployment-backups").exists())
+
+    def test_an_extra_deletion_with_shared_storage_is_rejected(self):
+        self.shared_storage()
+        (self.release / "resources/views/home.blade.php").unlink()
+        result = self.apply()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.old)
+        self.assert_persistent_storage()
+        self.assertFalse((self.home / "halo-deployment-backups").exists())
+
+    def test_staged_changes_with_shared_storage_are_rejected(self):
+        self.shared_storage()
+        (self.release / "resources/views/home.blade.php").write_text("staged edit")
+        self.git("add", "resources/views/home.blade.php")
+        result = self.apply()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.old)
+        self.assert_persistent_storage()
+
+    def test_incoming_storage_tree_change_is_rejected(self):
+        self.git("checkout", "--quiet", "--detach", self.target)
+        (self.release / "storage/logs/new-tracked-file").write_text("incoming storage change")
+        self.git("add", "storage/logs/new-tracked-file")
+        self.git("commit", "--quiet", "-m", "fixture unsafe storage change")
+        self.target = self.git("rev-parse", "HEAD").strip()
+        self.git("checkout", "--quiet", "--detach", self.old)
+        self.shared_storage()
+        result = self.apply()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.old)
+        self.assert_persistent_storage()
         self.assertFalse((self.home / "halo-deployment-backups").exists())
 
 

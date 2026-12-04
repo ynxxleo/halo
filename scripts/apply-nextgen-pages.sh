@@ -27,7 +27,48 @@ case "$old_head" in
 esac
 git merge-base --is-ancestor "$old_head" "$target" || stop 'The target must descend from the current release.'
 git diff --quiet "$old_head" "$target" -- composer.json composer.lock || stop 'Dependency changes need a separate reviewed deployment.'
-git diff --quiet && git diff --cached --quiet || stop 'Tracked server changes must be reviewed before deploying.'
+
+# Git reports tracked descendants of the established storage symlink as deleted.
+# Permit only these housekeeping deletions, never edits or an incoming storage change.
+expected_storage=''
+check_shared_storage() {
+    [[ -L storage && -d storage ]] || return 1
+    local current_storage
+    current_storage=$(cd -- storage && pwd -P) || return 1
+    if [[ -n $expected_storage ]]; then
+        [[ $current_storage == "$expected_storage" ]]
+        return
+    fi
+    local original_backup original_source
+    original_backup=$(cd -- "$(cat .deployment-backup-path)" && pwd -P) || return 1
+    [[ -f $original_backup/source.path ]] || return 1
+    original_source=$(cd -- "$(cat "$original_backup/source.path")" && pwd -P) || return 1
+    [[ -f $original_source/artisan && -d $original_source/storage && ! -L $original_source/storage ]] || return 1
+    [[ $current_storage == "$original_source/storage" ]] || return 1
+    expected_storage=$current_storage
+}
+deployment_tree_is_clean() {
+    git diff --cached --quiet || return 1
+    if git diff --quiet; then
+        [[ -z $expected_storage ]] || check_shared_storage
+        return
+    fi
+    check_shared_storage || return 1
+    git diff --quiet HEAD "$target" -- storage || return 1
+    git diff --quiet --diff-filter=d || return 1
+    git diff --quiet -- . \
+        ':(exclude)storage/app/private/.gitignore' \
+        ':(exclude)storage/app/public/.gitignore' \
+        ':(exclude)storage/framework/cache/.gitignore' \
+        ':(exclude)storage/framework/sessions/.gitignore' \
+        ':(exclude)storage/framework/testing/.gitignore' \
+        ':(exclude)storage/framework/views/.gitignore' \
+        ':(exclude)storage/logs/.gitignore'
+}
+deployment_tree_is_clean || stop 'Tracked server changes must be reviewed before deploying.'
+if [[ -n $expected_storage ]]; then
+    printf 'PASS established shared storage link; only expected Git housekeeping deletions\n'
+fi
 while IFS= read -r path; do
     [[ ! -e $path && ! -L $path ]] || stop "A newly tracked path already exists on the server: $path"
 done < <(git diff --name-only --diff-filter=A "$old_head" "$target")
@@ -66,11 +107,13 @@ printf 'PASS private current-page, environment and runtime backups: %s\n' "$back
 {
     printf '#!/usr/bin/env bash\nset -Eeuo pipefail\numask 077\n'
     printf 'release=%q\nbackup=%q\nold_head=%q\ntarget=%q\n' "$release" "$backup" "$old_head" "$target"
+    printf 'expected_storage=%q\n' "$expected_storage"
     declare -p hash_command
+    declare -f check_shared_storage deployment_tree_is_clean
     cat <<'RECOVERY'
 cd -- "$release"
 [[ $(git rev-parse HEAD) == "$target" ]] || { printf 'STOP: release changed since this update; review before reverting.\n' >&2; exit 1; }
-git diff --quiet && git diff --cached --quiet || { printf 'STOP: tracked server files changed; review before reverting.\n' >&2; exit 1; }
+deployment_tree_is_clean || { printf 'STOP: tracked server files changed; review before reverting.\n' >&2; exit 1; }
 (cd -- "$backup" && "${hash_command[@]}" -c SHA256SUMS)
 # Preserve any later configuration changes: this manual restore only restores pages.
 tar -xzf "$backup/pages.tar.gz" -C "$release"
@@ -87,7 +130,12 @@ rollback() {
     set +e
     printf 'STOP: update failed; restoring the previous release and configuration.\n' >&2
     local rollback_failed=0
-    git checkout --detach "$old_head" || rollback_failed=1
+    if [[ -z $expected_storage ]] || check_shared_storage; then
+        git checkout --detach "$old_head" || rollback_failed=1
+        [[ -z $expected_storage ]] || check_shared_storage || rollback_failed=1
+    else
+        rollback_failed=1
+    fi
     cp -- "$backup/original.env" .env || rollback_failed=1
     chmod 600 .env || rollback_failed=1
     find bootstrap/cache -maxdepth 1 -type f -name '*.php' -delete || rollback_failed=1
@@ -104,7 +152,9 @@ rollback() {
 trap rollback ERR
 trap 'false' INT TERM
 
+[[ -z $expected_storage ]] || check_shared_storage
 git checkout --detach "$target"
+[[ -z $expected_storage ]] || check_shared_storage
 php scripts/rebrand-mygee.php prepare
 php artisan config:cache
 php scripts/rebrand-mygee.php verify
