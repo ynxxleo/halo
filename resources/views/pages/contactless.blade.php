@@ -11,9 +11,10 @@
     <link rel="stylesheet" href="/css/app.css">
     @include('partials.brand-head')
     <link rel="stylesheet" href="/css/contactless-hero.css?v=landing-2">
+    <link rel="stylesheet" href="/css/floating-nav.css?v=floating-1">
     <link rel="preload" as="image" href="/assets/contactless/mygee-contactless-hero-v1.webp" imagesrcset="/assets/contactless/mygee-contactless-hero-v1-960.webp 960w, /assets/contactless/mygee-contactless-hero-v1.webp 1536w" imagesizes="100vw">
 </head>
-<body class="contactless-body">
+<body class="contactless-body has-floating-nav">
 <a class="contactless-skip-link" href="#contactless-content">Skip to content</a>
 <div class="page-preloader" aria-hidden="true">
     <div class="preloader-inner">

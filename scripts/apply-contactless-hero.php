@@ -25,20 +25,27 @@ function heroRuntime(string $release): array
 
 $files = [
     'public/css/contactless-hero.css' => '62608688c05cb867744b7d8f3a1dd2606dd67aba2e1ce0c10b5edb941c35512b',
+    'public/css/floating-nav.css' => 'e1ef0e1e93382aa5200e5a08b13a57e1b574e2b1a8a16a77623f4e76d6d25dcb',
     'public/assets/contactless/mygee-contactless-hero-v1.webp' => '60337e4efc0ec96a0698a0f7b786fb58b7cc94fc875009ee281e4e2e9f395b13',
     'public/assets/contactless/mygee-contactless-hero-v1-960.webp' => '6910a2392c53bc0a9a21576e7edb63f21e8801762415c43e940e841f4a37d838',
-    'resources/views/partials/contactless-campaign-hero.blade.php' => '1ce21f01f1c97af9a37fcf7db8c221845936b4743ff750b808b38af55ca32be6',
-    'resources/views/pages/contactless.blade.php' => 'bebcc3f204b342b3b673d926d42397f8c151b024be069efb94ab94536cab69aa',
-    'resources/views/pages/index.blade.php' => 'abea5b940e08a26e8fe44eff56a18bb1e9542358e224343210bfec28e53fdb17',
+    'resources/views/partials/floating-nav.blade.php' => '578674b7ff18df4624f59de8e97a908f24f91d14d0595986120a3b43a5d15780',
+    'resources/views/partials/contactless-campaign-hero.blade.php' => '527980810b05fe8abc3b00bb249ccbea160e7cef59d1f3dd387930021c89c666',
+    'resources/views/pages/contactless.blade.php' => 'a31a0e4379e0051cb9294fc038090002f52f023ba0161120cd01d49cd9331585',
+    'resources/views/pages/index.blade.php' => '6e54944883e3e630e496b111be9e41b3eee67d61bff04a8273d22c0cacbe8b0a',
 ];
 $requiredViews = ['resources/views/pages/index.blade.php', 'resources/views/pages/contactless.blade.php'];
 $baselines = [
-    'resources/views/pages/index.blade.php' => ['23ba0563dc9dcbba0bd1248b1ea84d009944045250dcfcd9f969a8625484d86c'],
+    'resources/views/pages/index.blade.php' => [
+        '23ba0563dc9dcbba0bd1248b1ea84d009944045250dcfcd9f969a8625484d86c',
+        'abea5b940e08a26e8fe44eff56a18bb1e9542358e224343210bfec28e53fdb17',
+    ],
     'resources/views/pages/contactless.blade.php' => [
         '89619d8438a5f5b37d7d67dd8bfdaf32685151febfdac62735d4b750c537bdd8',
         '37909c90ebff8fc424d2f98350eeb9c0d069bcf4fb91c26712dd830328e79880',
+        'bebcc3f204b342b3b673d926d42397f8c151b024be069efb94ab94536cab69aa',
     ],
     'public/css/contactless-hero.css' => ['4990280f1ffaf29fa8dcf94e33fbb56b46f01b8753fe525960739a9dbeb90683'],
+    'resources/views/partials/contactless-campaign-hero.blade.php' => ['1ce21f01f1c97af9a37fcf7db8c221845936b4743ff750b808b38af55ca32be6'],
 ];
 $allCurrent = true;
 $originals = []; $published = []; $kernel = null; $lock = null; $backup = null;
@@ -97,7 +104,7 @@ try {
     }
     $runtime = heroRuntime($release);
     if ($allCurrent) {
-        echo "PASS this exact MyGee landing hero is already installed\n";
+        echo "PASS this exact MyGee hero and floating navigation are already installed\n";
         exit(0);
     }
     $backup = $backupRoot.'/landing-'.gmdate('Ymd\THis\Z').'-'.bin2hex(random_bytes(4));
@@ -131,7 +138,7 @@ try {
     $kernel->bootstrap();
     if ($kernel->call('view:cache') !== 0) { throw new RuntimeException('Blade view compilation failed.'); }
     if (heroRuntime($release) !== $runtime) { throw new RuntimeException('Runtime identity changed during deployment.'); }
-    echo "PASS six landing hero files installed with public permissions\nPASS Blade views compiled\nPASS environment, cached configuration and storage preserved\nREADY https://mygee.ng/\n";
+    echo "PASS eight hero and navigation files installed with public permissions\nPASS Blade views compiled\nPASS environment, cached configuration and storage preserved\nREADY https://mygee.ng/\n";
 } catch (Throwable $error) {
     $rollbackFailed = false;
     foreach (array_reverse($published) as $relative) {

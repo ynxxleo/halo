@@ -3,7 +3,7 @@
     $orderUrl = $isLanding ? route('contactless').'#order' : '#order';
     $howUrl = $isLanding ? '#how-it-works' : '#how';
 @endphp
-<header class="contactless-hero contactless-campaign" aria-labelledby="campaign-title">
+<header id="page-top" class="contactless-hero contactless-campaign" aria-labelledby="campaign-title">
     <div class="campaign-visual">
         <img class="campaign-image"
              src="/assets/contactless/mygee-contactless-hero-v1.webp"
@@ -66,3 +66,4 @@
         <span class="campaign-signoff">YOUR WORLD. ONE CARD.</span>
     </div>
 </header>
+@include('partials.floating-nav')
