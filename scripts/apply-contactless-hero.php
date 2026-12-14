@@ -1,0 +1,145 @@
+<?php
+// CLI-only, four-file Contactless deployment. Never changes Git HEAD or application data.
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+umask(0077);
+
+function heroPublish(string $source, string $destination, int $mode = 0644): void
+{
+    $temporary = tempnam(dirname($destination), '.contactless-');
+    if ($temporary === false) { throw new RuntimeException('Cannot stage a public file.'); }
+    try {
+        if (!copy($source, $temporary) || !chmod($temporary, $mode) || !rename($temporary, $destination)) {
+            throw new RuntimeException('Cannot publish a Contactless file.');
+        }
+    } finally { if (is_file($temporary)) { unlink($temporary); } }
+}
+
+function heroRuntime(string $release): array
+{
+    return [
+        hash_file('sha256', $release.'/.env'),
+        is_file($release.'/bootstrap/cache/config.php') ? hash_file('sha256', $release.'/bootstrap/cache/config.php') : null,
+        is_link($release.'/storage') ? readlink($release.'/storage') : realpath($release.'/storage'),
+    ];
+}
+
+$files = [
+    'public/css/contactless-hero.css' => '4990280f1ffaf29fa8dcf94e33fbb56b46f01b8753fe525960739a9dbeb90683',
+    'public/assets/contactless/mygee-contactless-hero-v1.webp' => '60337e4efc0ec96a0698a0f7b786fb58b7cc94fc875009ee281e4e2e9f395b13',
+    'public/assets/contactless/mygee-contactless-hero-v1-960.webp' => '6910a2392c53bc0a9a21576e7edb63f21e8801762415c43e940e841f4a37d838',
+    'resources/views/pages/contactless.blade.php' => '37909c90ebff8fc424d2f98350eeb9c0d069bcf4fb91c26712dd830328e79880',
+];
+$page = 'resources/views/pages/contactless.blade.php';
+$baseline = '89619d8438a5f5b37d7d67dd8bfdaf32685151febfdac62735d4b750c537bdd8';
+$originals = []; $published = []; $kernel = null; $lock = null; $backup = null;
+try {
+    if ($argc < 3 || $argc > 4 || PHP_VERSION_ID < 80200) {
+        throw new RuntimeException('Use PHP 8.2+: apply-contactless-hero.php RELEASE PAYLOAD [PRIVATE_BACKUP_ROOT]');
+    }
+    $release = realpath($argv[1]); $payload = realpath($argv[2]);
+    if (!$release || !$payload || !is_file($release.'/artisan') || !is_file($release.'/vendor/autoload.php') || !is_file($release.'/.env')) {
+        throw new RuntimeException('The existing Laravel application and prepared payload are required.');
+    }
+    if (!is_link($release.'/../public_html') || realpath($release.'/../public_html') !== $release.'/public') {
+        throw new RuntimeException('The domain public_html link does not point to this release public directory.');
+    }
+    $backupRoot = $argv[3] ?? rtrim((string)getenv('HOME'), '/').'/halo-deployment-backups';
+    if (is_link($backupRoot) || (!is_dir($backupRoot) && !mkdir($backupRoot, 0700, true))) {
+        throw new RuntimeException('A private backup directory is required.');
+    }
+    $backupRoot = realpath($backupRoot);
+    if (!$backupRoot || str_starts_with($backupRoot.'/', $release.'/') || !chmod($backupRoot, 0700)) {
+        throw new RuntimeException('Backups must be private and outside the application.');
+    }
+    $lockPath = $backupRoot.'/.contactless-deploy.lock';
+    if (is_link($lockPath)) { throw new RuntimeException('The deployment lock needs review.'); }
+    $lock = fopen($lockPath, 'c');
+    if (!$lock || !chmod($lockPath, 0600) || !flock($lock, LOCK_EX | LOCK_NB)) {
+        throw new RuntimeException('Another Contactless deployment is running.');
+    }
+    foreach ($files as $relative => $expected) {
+        if (!is_file($payload.'/'.$relative) || is_link($payload.'/'.$relative) || hash_file('sha256', $payload.'/'.$relative) !== $expected) {
+            throw new RuntimeException('Payload checksum failed: '.$relative);
+        }
+        $directory = $release;
+        foreach (explode('/', dirname($relative)) as $part) {
+            $directory .= '/'.$part;
+            if (is_link($directory) || (file_exists($directory) && !is_dir($directory))) {
+                throw new RuntimeException('A destination directory needs review: '.$relative);
+            }
+        }
+        $destination = $release.'/'.$relative;
+        if (is_link($destination) || (file_exists($destination) && !is_file($destination))) {
+            throw new RuntimeException('A destination file needs review: '.$relative);
+        }
+        if (is_file($destination)) {
+            $current = hash_file('sha256', $destination);
+            $accepted = $relative === $page ? [$baseline, $expected] : [$expected];
+            if (!in_array($current, $accepted, true)) {
+                throw new RuntimeException('Existing server edits must be reviewed before replacement: '.$relative);
+            }
+            $originals[$relative] = ['mode' => fileperms($destination) & 0777, 'sha256' => $current];
+        } else {
+            if ($relative === $page) { throw new RuntimeException('The existing Contactless page is missing.'); }
+            $originals[$relative] = null;
+        }
+    }
+    $runtime = heroRuntime($release);
+    if ($originals[$page]['sha256'] === $files[$page] && !in_array(null, $originals, true)) {
+        echo "PASS this exact Contactless hero is already installed\n";
+        exit(0);
+    }
+    $backup = $backupRoot.'/contactless-'.gmdate('Ymd\THis\Z').'-'.bin2hex(random_bytes(4));
+    if (!mkdir($backup, 0700)) { throw new RuntimeException('Cannot create the private hero backup.'); }
+    foreach ($originals as $relative => $original) {
+        if ($original === null) { continue; }
+        $saved = $backup.'/originals/'.$relative;
+        if (!is_dir(dirname($saved)) && !mkdir(dirname($saved), 0700, true)) { throw new RuntimeException('Cannot prepare the backup.'); }
+        if (!copy($release.'/'.$relative, $saved) || !chmod($saved, 0600) || hash_file('sha256', $saved) !== $original['sha256']) {
+            throw new RuntimeException('The original file backup failed.');
+        }
+    }
+    if (file_put_contents($backup.'/manifest.json', json_encode(['release' => $release, 'files' => $originals], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)) === false) {
+        throw new RuntimeException('Cannot save the private backup manifest.');
+    }
+    echo 'PASS private backup: '.$backup."\n";
+    foreach ($files as $relative => $expected) {
+        $destination = $release.'/'.$relative;
+        if (!is_dir(dirname($destination)) && !mkdir(dirname($destination), 0755, true)) { throw new RuntimeException('Cannot create the public asset directory.'); }
+        if ($relative !== $page && dirname($relative) === 'public/assets/contactless' && !chmod(dirname($destination), 0755)) {
+            throw new RuntimeException('Cannot set public asset directory permissions.');
+        }
+        heroPublish($payload.'/'.$relative, $destination);
+        $published[] = $relative;
+        if (hash_file('sha256', $destination) !== $expected) { throw new RuntimeException('Installed file checksum failed.'); }
+    }
+    chdir($release);
+    require $release.'/vendor/autoload.php';
+    $application = require $release.'/bootstrap/app.php';
+    $kernel = $application->make(Illuminate\Contracts\Console\Kernel::class);
+    $kernel->bootstrap();
+    if ($kernel->call('view:cache') !== 0) { throw new RuntimeException('Blade view compilation failed.'); }
+    if (heroRuntime($release) !== $runtime) { throw new RuntimeException('Runtime identity changed during deployment.'); }
+    echo "PASS four hero files installed with public permissions\nPASS Blade views compiled\nPASS environment, cached configuration and storage preserved\nREADY https://mygee.ng/contactless\n";
+} catch (Throwable $error) {
+    $rollbackFailed = false;
+    foreach (array_reverse($published) as $relative) {
+        try {
+            $destination = $release.'/'.$relative;
+            if (is_link($destination) || !is_file($destination) || hash_file('sha256', $destination) !== $files[$relative]) {
+                throw new RuntimeException('A deployed file changed during recovery.');
+            }
+            if ($originals[$relative] === null) {
+                if (!unlink($destination)) { throw new RuntimeException('Cannot remove the new hero asset.'); }
+            } else { heroPublish($backup.'/originals/'.$relative, $destination, $originals[$relative]['mode']); }
+        } catch (Throwable) { $rollbackFailed = true; }
+    }
+    if ($published && $kernel) {
+        try { if ($kernel->call('view:clear') !== 0) { $rollbackFailed = true; } } catch (Throwable) { $rollbackFailed = true; }
+    }
+    fwrite(STDERR, 'STOP: '.$error->getMessage()."\n");
+    if ($published) { fwrite(STDERR, $rollbackFailed ? "Recovery needs review. Private backup: $backup\n" : "RESTORED the preceding hero files; application data was preserved.\n"); }
+    exit(1);
+} finally {
+    if (is_resource($lock)) { flock($lock, LOCK_UN); fclose($lock); }
+}
