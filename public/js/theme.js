@@ -63,23 +63,4 @@ document.querySelectorAll('main section, main article, .card, .feature, .templat
   el.classList.add('reveal');el.style.setProperty('--reveal-delay',`${Math.min(index%6,5)*45}ms`);observer.observe(el);
 });
 
-const haloFooter=document.createElement('footer');
-haloFooter.className='site-footer';
-haloFooter.innerHTML=`
-  <a class="site-footer-brand" href="/"><span class="mygee-mark" aria-hidden="true"><img class="mygee-mark__dark" src="/assets/brand/mygee-mark-dark.jpg" width="32" height="32" alt=""><img class="mygee-mark__light" src="/assets/brand/mygee-mark-light.jpg" width="32" height="32" alt=""></span><span>MyGee</span></a>
-  <nav aria-label="Legal links">
-    <a href="/contact">Contact</a>
-    <a href="/terms">Terms of Service</a>
-    <a href="/legal">Legal</a>
-    <a href="/copyright">Copyright</a>
-  </nav>
-  <small>© ${new Date().getFullYear()} MyGee. All rights reserved.</small>`;
-
-const footerHost=
-  document.querySelector('.chat-input-wrap') ||
-  document.querySelector('.ai-fixed-composer') ||
-  document.querySelector('.auth-main') ||
-  document.querySelector('.app-main') ||
-  document.querySelector('.store-main') ||
-  document.body;
-if(!document.body.classList.contains('no-global-footer'))footerHost.append(haloFooter);
+// The shared MyGee footer is mounted by site-footer.js.

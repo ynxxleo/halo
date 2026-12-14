@@ -38,14 +38,6 @@
     </div>
 </header>
 <main id="main-content">@yield('content')</main>
-<footer class="mg-footer">
-    <div class="mg-container mg-footer-grid">
-        <div><a class="mg-brand" href="{{ route('home') }}">@include('partials.brand-mark', ['variant' => 'light'])<span>MyGee</span></a><p>Good conversations.<br>Great business.</p><small>AI assistance. Your human touch.</small></div>
-        <nav aria-label="Product links"><b>Make it happen</b><a href="{{ route('product') }}">WhatsApp AI</a><a href="{{ route('pricing') }}">Plans & pricing</a><a href="{{ route('contact', ['topic' => 'whatsapp']) }}">Get setup help</a></nav>
-        <nav aria-label="More MyGee products"><b>More from MyGee</b><a href="{{ route('templates') }}">Your business page</a><a href="{{ route('contactless') }}">Contactless cards</a><a href="{{ route('login') }}">Your account</a></nav>
-        <nav aria-label="Company links"><b>Stay connected</b><a href="{{ route('contact') }}">Contact us</a><a href="{{ route('terms') }}">Terms of service</a><a href="{{ route('legal') }}">Legal & privacy</a></nav>
-    </div>
-    <div class="mg-container mg-footer-bottom"><small>© {{ date('Y') }} MyGee by Contactless.</small><small>WhatsApp connection and activation required. Available features depend on your plan.</small></div>
-</footer>
+@include('partials.site-footer', ['fullFooter' => true])
 </body>
 </html>
