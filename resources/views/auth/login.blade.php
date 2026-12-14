@@ -1,1 +1,40 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Log in — MyGee</title><link href="/css/app.css" rel="stylesheet">@include('partials.brand-head')</head><body><div class="page-preloader" aria-hidden="true"><div class="preloader-inner"><span class="preloader-brand">@include('partials.brand-mark') MyGee</span><span class="preloader-line"></span></div></div><main class="auth-page"><section class="auth-art"><img src="/assets/halo-loop.png" alt=""><div class="auth-quote"><h2>One link that knows<br>what matters.</h2></div></section><section class="auth-main"><a class="app-brand" href="{{ route('home') }}">@include('partials.brand-mark') MyGee</a><div class="auth-box"><h1>Welcome back.</h1><p>Sign in to manage your MyGee.</p>@if($errors->any())<div class="aside-tip">{{ $errors->first() }}</div>@endif<form method="POST" action="{{ route('login.store') }}">@csrf<div class="form-field"><label>Email</label><input name="email" type="email" value="{{ old('email') }}" required autofocus></div><div class="form-field"><label>Password <a href="{{ route('password.request') }}">Forgot?</a></label><input name="password" type="password" required></div><label><input type="checkbox" name="remember"> Keep me signed in</label><button class="primary-btn wide" type="submit">Log in ↗</button></form><p class="legal">New to MyGee? <a href="{{ route('register') }}">Create an account</a></p></div></section></main><script src="/js/theme.js?v=mygee-1"></script></body></html>
+@extends('layouts.auth')
+@section('title', 'Sign in')
+@section('auth-kind', 'login')
+@section('auth-content')
+    <h1 id="auth-title">Sign in.</h1>
+    <p class="auth-intro">Welcome back. Your world is right where you left it.</p>
+    @if(session('status'))<div class="auth-form-status" role="status">{{ session('status') }}</div>@endif
+    @if($errors->any())<div class="auth-form-alert" role="alert">{{ $errors->first() }}</div>@endif
+    <form method="POST" action="{{ route('login.store') }}">
+        @csrf
+        <div class="form-field">
+            <label for="login-email">Email address</label>
+            <div class="auth-input">
+                @include('partials.auth-field-icon', ['icon' => 'email'])
+                <input id="login-email" name="email" type="email" value="{{ old('email') }}" placeholder="you@example.com" autocomplete="username" required autofocus @error('email') aria-invalid="true" aria-describedby="login-email-error" @enderror>
+            </div>
+            @error('email')<small class="auth-field-error" id="login-email-error">{{ $message }}</small>@enderror
+        </div>
+        <div class="form-field">
+            <label for="login-password">Password</label>
+            <div class="auth-input">
+                @include('partials.auth-field-icon', ['icon' => 'password'])
+                <input id="login-password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required @error('password') aria-invalid="true" aria-describedby="login-password-error" @enderror>
+            </div>
+            @error('password')<small class="auth-field-error" id="login-password-error">{{ $message }}</small>@enderror
+        </div>
+        <div class="auth-form-meta">
+            <label class="auth-remember" for="login-remember"><input id="login-remember" type="checkbox" name="remember" @checked(old('remember'))>Remember me</label>
+            <a href="{{ route('password.request') }}">Forgot password?</a>
+        </div>
+        <button class="auth-submit" type="submit">Sign in <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </form>
+    <p class="auth-verification-note">We’ll email a code to finish signing in.</p>
+    <p class="auth-switch">New to MyGee? <a href="{{ route('register') }}">Create an account</a></p>
+    <div class="auth-divider"><span>OR</span></div>
+    <a class="ghost-btn wide whatsapp-login-button" href="{{ route('login.whatsapp') }}">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M20.5 11.5a9 9 0 0 1-13.4 7.8L3 21l1.4-4.5a9 9 0 1 1 16.1-5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="m8 7 1.5 2.5-1 1a8 8 0 0 0 4 4l1-1L16 15c-.5 1.5-2 2-3.5 1.5a10 10 0 0 1-6-6C6 9 6.5 7.5 8 7Z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Continue with WhatsApp
+    </a>
+@endsection

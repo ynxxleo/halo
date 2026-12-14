@@ -1,5 +1,5 @@
 const savedTheme=localStorage.getItem('haloTheme');
-if(location.pathname==='/login')document.addEventListener('DOMContentLoaded',()=>{const box=document.querySelector('.auth-box');const form=box?.querySelector('form');if(box&&form){const link=document.createElement('a');link.href='/login/whatsapp';link.className='ghost-btn wide whatsapp-login-button';link.textContent='Continue with WhatsApp';box.insertBefore(link,form)}});
+if(location.pathname==='/login')document.addEventListener('DOMContentLoaded',()=>{const box=document.querySelector('.auth-box');const form=box?.querySelector('form');if(box&&form&&!box.querySelector('.whatsapp-login-button')){const link=document.createElement('a');link.href='/login/whatsapp';link.className='ghost-btn wide whatsapp-login-button';link.textContent='Continue with WhatsApp';box.insertBefore(link,form)}});
 document.documentElement.dataset.theme=savedTheme||'light';
 
 function addPasswordToggles(){
