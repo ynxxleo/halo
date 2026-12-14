@@ -1,13 +1,11 @@
-/* The page gutter keeps the fixed dock clear of copy and controls. */
+/* Keep the dock over the hero, including on centered wide layouts. */
 .has-floating-nav {
-    --dock-gutter: 80px;
     --dock-width: 60px;
-    --dock-edge: 10px;
+    --dock-edge: max(40px, calc((100vw - 1800px) / 2 + 20px));
     --dock-surface: rgb(247 248 249 / 90%);
     --dock-ink: #45494e;
     --dock-active: #111315;
     --dock-active-ink: #fff;
-    padding-right: calc(var(--dock-gutter) + env(safe-area-inset-right, 0px));
 }
 
 .floating-icon-nav {
@@ -92,11 +90,15 @@ html[data-theme="dark"] .floating-icon-nav__list { border-color: #ffffff16; }
 html[data-theme="dark"] .floating-icon-nav__link:hover { background: #ffffff13; color: #fff; }
 html[data-theme="dark"] .floating-icon-nav__link[aria-current="page"] { background: var(--dock-active); color: var(--dock-active-ink); }
 
+@media (max-width: 960px) {
+    .has-floating-nav { --dock-edge: 28px; }
+}
+
 @media (max-width: 620px) {
-    .has-floating-nav { --dock-gutter: 64px; --dock-width: 54px; --dock-edge: 5px; }
+    .has-floating-nav { --dock-width: 54px; --dock-edge: 18px; }
     .floating-icon-nav__list { gap: 3px; padding: 4px; }
 
-    /* Reflow the portrait on narrow pages instead of covering it with the dock. */
+    /* Keep the photo full width and make room within the text for the overlay. */
     .has-floating-nav .contactless-campaign {
         --campaign-mobile-padding: 20px;
         display: grid;
@@ -104,20 +106,21 @@ html[data-theme="dark"] .floating-icon-nav__link[aria-current="page"] { backgrou
         padding-inline: var(--campaign-mobile-padding);
         container-type: inline-size;
     }
-    .has-floating-nav .campaign-nav { grid-row: 1; }
+    .has-floating-nav .campaign-nav { grid-row: 1; padding-right: 64px; }
     .has-floating-nav .campaign-main,
     .has-floating-nav .campaign-copy { display: contents; }
     .has-floating-nav .campaign-eyebrow { display: none; }
     .has-floating-nav .campaign-copy h1 {
         grid-row: 2;
         margin-top: 28px;
-        font-size: clamp(34px, 16.2cqw, 76px);
+        margin-right: 64px;
+        font-size: clamp(32px, calc(16.2cqw - 10.368px), 76px);
         text-align: center;
     }
     .has-floating-nav .campaign-description {
         grid-row: 3;
-        width: 100%;
-        margin: 18px auto 22px;
+        width: calc(100% - 64px);
+        margin: 18px 64px 22px 0;
         text-align: center;
     }
     .has-floating-nav .campaign-visual {
@@ -132,11 +135,11 @@ html[data-theme="dark"] .floating-icon-nav__link[aria-current="page"] { backgrou
     .has-floating-nav .campaign-actions {
         z-index: 1;
         grid-row: 5;
-        width: 100%;
+        width: calc(100% - 64px);
         max-width: none;
         margin: -24px 0 0;
     }
-    .has-floating-nav .campaign-price { grid-row: 6; margin-bottom: 28px; text-align: center; }
+    .has-floating-nav .campaign-price { grid-row: 6; margin-right: 64px; margin-bottom: 28px; text-align: center; }
     .has-floating-nav .marketing-cta,
     .has-floating-nav .marketing-steps,
     .has-floating-nav .contactless-banner { padding-inline: 18px; }
@@ -177,6 +180,10 @@ html[data-theme="dark"] .floating-icon-nav__link[aria-current="page"] { backgrou
     }
     .floating-icon-nav__link:focus-visible { outline-offset: -3px; }
     .floating-icon-nav__tooltip { display: none; }
+}
+
+@media (max-height: 500px) and (min-width: 621px) and (max-width: 960px) {
+    .has-floating-nav .campaign-nav { padding-right: 76px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

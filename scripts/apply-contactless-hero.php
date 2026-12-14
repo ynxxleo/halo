@@ -25,26 +25,29 @@ function heroRuntime(string $release): array
 
 $files = [
     'public/css/contactless-hero.css' => '62608688c05cb867744b7d8f3a1dd2606dd67aba2e1ce0c10b5edb941c35512b',
-    'public/css/floating-nav.css' => 'e1ef0e1e93382aa5200e5a08b13a57e1b574e2b1a8a16a77623f4e76d6d25dcb',
+    'public/css/floating-nav.css' => '4520dc0bcaa87a3b81ee3235d98be3a24851d41ecbdfca595c6aac8e6b1d0198',
     'public/assets/contactless/mygee-contactless-hero-v1.webp' => '60337e4efc0ec96a0698a0f7b786fb58b7cc94fc875009ee281e4e2e9f395b13',
     'public/assets/contactless/mygee-contactless-hero-v1-960.webp' => '6910a2392c53bc0a9a21576e7edb63f21e8801762415c43e940e841f4a37d838',
     'resources/views/partials/floating-nav.blade.php' => '578674b7ff18df4624f59de8e97a908f24f91d14d0595986120a3b43a5d15780',
     'resources/views/partials/contactless-campaign-hero.blade.php' => '527980810b05fe8abc3b00bb249ccbea160e7cef59d1f3dd387930021c89c666',
-    'resources/views/pages/contactless.blade.php' => 'a31a0e4379e0051cb9294fc038090002f52f023ba0161120cd01d49cd9331585',
-    'resources/views/pages/index.blade.php' => '6e54944883e3e630e496b111be9e41b3eee67d61bff04a8273d22c0cacbe8b0a',
+    'resources/views/pages/contactless.blade.php' => 'a79db76cd0317e4c57ea161952da82e380bcf66529457fd3cae0b5240b745695',
+    'resources/views/pages/index.blade.php' => '48968e93071333a91da6a1000ad18aafc1d4d9108975cbed0f801eabd08535b0',
 ];
 $requiredViews = ['resources/views/pages/index.blade.php', 'resources/views/pages/contactless.blade.php'];
 $baselines = [
     'resources/views/pages/index.blade.php' => [
         '23ba0563dc9dcbba0bd1248b1ea84d009944045250dcfcd9f969a8625484d86c',
         'abea5b940e08a26e8fe44eff56a18bb1e9542358e224343210bfec28e53fdb17',
+        '6e54944883e3e630e496b111be9e41b3eee67d61bff04a8273d22c0cacbe8b0a',
     ],
     'resources/views/pages/contactless.blade.php' => [
         '89619d8438a5f5b37d7d67dd8bfdaf32685151febfdac62735d4b750c537bdd8',
         '37909c90ebff8fc424d2f98350eeb9c0d069bcf4fb91c26712dd830328e79880',
         'bebcc3f204b342b3b673d926d42397f8c151b024be069efb94ab94536cab69aa',
+        'a31a0e4379e0051cb9294fc038090002f52f023ba0161120cd01d49cd9331585',
     ],
     'public/css/contactless-hero.css' => ['4990280f1ffaf29fa8dcf94e33fbb56b46f01b8753fe525960739a9dbeb90683'],
+    'public/css/floating-nav.css' => ['e1ef0e1e93382aa5200e5a08b13a57e1b574e2b1a8a16a77623f4e76d6d25dcb'],
     'resources/views/partials/contactless-campaign-hero.blade.php' => ['1ce21f01f1c97af9a37fcf7db8c221845936b4743ff750b808b38af55ca32be6'],
 ];
 $allCurrent = true;
