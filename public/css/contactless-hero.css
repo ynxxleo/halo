@@ -61,17 +61,17 @@
     border-bottom: 1px solid #ffffff21;
 }
 
-.campaign-brand { gap: 10px; flex-shrink: 0; }
+.campaign-brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; font-weight: 700; }
 .campaign-brand .mygee-mark { width: 36px; height: 36px; }
 .campaign-brand > span:last-child { font-size: 26px; line-height: 1; letter-spacing: -.05em; }
 .campaign-brand small {
     display: block;
     margin-top: 6px;
     color: #c2cbe1;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 500;
-    letter-spacing: .15em;
-    text-transform: uppercase;
+    letter-spacing: .015em;
+    text-transform: none;
 }
 
 .campaign-nav-links,
@@ -185,6 +185,7 @@
 .contactless-campaign .campaign-cta:focus-visible,
 .contactless-campaign .campaign-nav-button:focus-visible { border-radius: 999px; }
 #contactless-content [id] { scroll-margin-top: 28px; }
+#landing-content [id] { scroll-margin-top: 28px; }
 
 @media (min-width: 1600px) {
     .campaign-main { min-height: 720px; }
@@ -197,8 +198,9 @@
     .campaign-nav-actions { gap: 20px; }
     .campaign-copy { width: 57%; }
     .campaign-copy h1 { font-size: clamp(66px, 7.5vw, 84px); }
-    .campaign-description { font-size: 16px; }
+    .campaign-description { max-width: 360px; font-size: 16px; }
     .campaign-desktop-break { display: none; }
+    .campaign-actions { max-width: 350px; }
     .campaign-how { font-size: 13px; }
     .campaign-visual { left: -8%; right: -8%; }
     .campaign-signoff { display: none; }
@@ -216,7 +218,7 @@
     .campaign-nav { min-height: 82px; gap: 16px; border-bottom-color: #ffffff1c; }
     .campaign-brand .mygee-mark { width: 30px; height: 30px; }
     .campaign-brand > span:last-child { font-size: 23px; }
-    .campaign-brand small { margin-top: 5px; font-size: 8px; }
+    .campaign-brand small { margin-top: 5px; font-size: 10px; }
     .campaign-nav-links { display: none; }
     .campaign-nav-actions { margin-left: auto; gap: 16px; }
     .campaign-nav a:not(.campaign-brand) { font-size: 12px; }
