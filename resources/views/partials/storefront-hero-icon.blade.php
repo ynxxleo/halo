@@ -1,0 +1,2 @@
+@php($storefrontIcons = ['bag'=>'M4 8h16l-1 13H5L4 8Zm4 0V6a4 4 0 0 1 8 0v2','heart'=>'M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z','person'=>'M20 21v-2a8 8 0 0 0-16 0v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z'])
+<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="{{ $storefrontIcons[$icon] ?? $storefrontIcons['bag'] }}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
