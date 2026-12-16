@@ -13,8 +13,8 @@ use Illuminate\View\View;
 class ProfileController extends Controller
 {
     public function show(Request $request,string $slug): View {
-        $profile=Profile::with(['user.products'=>fn($q)=>$q->where('is_active',true),'links'=>fn($q)=>$q->where('is_active',true)])->where('slug',$slug)->where('is_published',true)->firstOrFail();
-        $profile->incrementEach(['view_count'=>1,'bio_click_count'=>1]);
+        $profile=Profile::where('slug',$slug)->where('is_published',true)->firstOrFail();
+        Profile::whereKey($profile->id)->incrementEach(['view_count'=>1,'bio_click_count'=>1]);
         if($uid=trim((string)$request->query('tap'))){
             $card=ContactlessCard::where('card_uid',$uid)->where('profile_id',$profile->id)->where('status','active')->first();
             if($card){
@@ -22,7 +22,10 @@ class ProfileController extends Controller
                 $card->update(['last_tapped_at'=>now()]);
             }
         }
-        $profile->refresh();
+        $profile->refresh()->load([
+            'links'=>fn($q)=>$q->where('is_active',true),
+            'user.products'=>fn($q)=>$q->where('is_active',true)->where('status','active'),
+        ]);
         return view('pages.maya',compact('profile'));
     }
     public function update(Request $request): RedirectResponse {
