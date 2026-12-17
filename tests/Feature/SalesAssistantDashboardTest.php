@@ -31,7 +31,7 @@ class SalesAssistantDashboardTest extends TestCase
     public function test_authentication_and_all_dashboard_sections_render(): void
     {
         $this->get('/whatsapp-ai')->assertRedirect('/login');
-        $user = User::factory()->create();
+        $user = User::factory()->create(['plan'=>'studio','plan_id'=>\App\Models\Plan::where('slug','studio')->value('id')]);
         $this->actingAs($user);
         foreach (['overview', 'connection', 'conversations', 'settings', 'knowledge', 'analytics', 'simulator'] as $section) {
             $this->get('/whatsapp-ai?section='.$section)->assertOk()->assertSee('WhatsApp AI');
@@ -40,8 +40,8 @@ class SalesAssistantDashboardTest extends TestCase
 
     public function test_inbox_and_export_cannot_access_other_merchant(): void
     {
-        $owner = User::factory()->create();
-        $other = User::factory()->create();
+        $owner = User::factory()->create(['plan'=>'studio','plan_id'=>\App\Models\Plan::where('slug','studio')->value('id')]);
+        $other = User::factory()->create(['plan'=>'studio','plan_id'=>\App\Models\Plan::where('slug','studio')->value('id')]);
         $conn = app(Connections::class)->mock($owner);
         $c = Conversation::create(['user_id' => $owner->id, 'connection_id' => $conn->id, 'customer_key' => '2348000000000']);
         $this->actingAs($other)->get('/whatsapp-ai?section=conversations&conversation='.$c->id)->assertNotFound();
@@ -52,7 +52,7 @@ class SalesAssistantDashboardTest extends TestCase
 
     public function test_simulator_is_unavailable_in_production_and_feature_can_be_disabled(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['plan'=>'studio','plan_id'=>\App\Models\Plan::where('slug','studio')->value('id')]);
         $this->actingAs($user);
         $this->app->instance('env', 'production');
         $this->withSession(['_token' => 'production-test'])->post('/whatsapp-ai/simulate', ['_token' => 'production-test', 'content' => 'Hello', 'customer_key' => '2348000000000', 'scenario' => 'message'])->assertNotFound();
@@ -62,7 +62,7 @@ class SalesAssistantDashboardTest extends TestCase
 
     public function test_simulation_only_creates_durable_mock_event(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['plan'=>'studio','plan_id'=>\App\Models\Plan::where('slug','studio')->value('id')]);
         $this->actingAs($user)->post('/whatsapp-ai/simulate', ['content' => 'Show products', 'customer_key' => '2348000000000', 'scenario' => 'duplicate'])->assertRedirect();
         $this->assertSame(1, WebhookEvent::count());
         $this->assertSame('mock', WebhookEvent::first()->connection->provider);
@@ -71,7 +71,7 @@ class SalesAssistantDashboardTest extends TestCase
 
     public function test_manual_reply_pauses_ai_and_is_idempotent(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['plan'=>'studio','plan_id'=>\App\Models\Plan::where('slug','studio')->value('id')]);
         $conn = app(Connections::class)->mock($user);
         Settings::create(['user_id' => $user->id, 'enabled' => true]);
         $c = Conversation::create(['user_id' => $user->id, 'connection_id' => $conn->id, 'customer_key' => '2348000000000', 'last_customer_at' => now()]);
@@ -87,18 +87,18 @@ class SalesAssistantDashboardTest extends TestCase
     public function test_private_knowledge_upload_and_tenant_authorization(): void
     {
         Storage::fake('local');
-        $owner = User::factory()->create();
+        $owner = User::factory()->create(['plan'=>'studio','plan_id'=>\App\Models\Plan::where('slug','studio')->value('id')]);
         $this->actingAs($owner);
         $this->post('/whatsapp-ai/knowledge', ['kind' => 'document', 'title' => 'Refunds', 'file' => UploadedFile::fake()->createWithContent('policy.txt', 'Refund requests go to the merchant.')])->assertRedirect();
         $entry = Knowledge::firstOrFail();
         Storage::disk('local')->assertExists($entry->document_path);
-        $this->actingAs(User::factory()->create())->delete('/whatsapp-ai/knowledge/'.$entry->id)->assertNotFound();
+        $this->actingAs(User::factory()->create(['plan'=>'studio','plan_id'=>\App\Models\Plan::where('slug','studio')->value('id')]))->delete('/whatsapp-ai/knowledge/'.$entry->id)->assertNotFound();
         $this->assertSame(1, Knowledge::count());
     }
 
     public function test_admin_controls_exclude_credentials_and_are_role_gated(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['plan'=>'studio','plan_id'=>\App\Models\Plan::where('slug','studio')->value('id')]);
         $this->actingAs($user)->get('/admin/whatsapp-ai')->assertForbidden();
         $admin = User::factory()->create(['role' => 'super_admin']);
         $this->actingAs($admin)->get('/admin/whatsapp-ai')->assertOk()->assertDontSee('access_token');
@@ -108,7 +108,7 @@ class SalesAssistantDashboardTest extends TestCase
 
     public function test_deletion_erases_content_and_keeps_tombstone_for_financial_reconciliation(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['plan'=>'studio','plan_id'=>\App\Models\Plan::where('slug','studio')->value('id')]);
         $conn = app(Connections::class)->mock($user);
         $m = app(Inbox::class)->message($conn, ['id' => 'test-erasure', 'from' => '2348000000000', 'type' => 'text', 'text' => ['body' => 'private customer phrase']]);
         $this->actingAs($user)->delete('/whatsapp-ai/conversations/'.$m->conversation_id)->assertRedirect();

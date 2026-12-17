@@ -1,6 +1,7 @@
 @php
     $publicLinks = $profile->links->where('type', '!=', 'phone')->values();
-    $publicProducts = $profile->user->products;
+    $publicProducts = $profile->user->hasPlanFeature('commerce') ? $profile->user->products : collect();
+    $bookingServices = $bookingServices ?? collect();
     $publicSocials = collect($profile->socials ?? [])->only(['instagram','x','tiktok','linkedin','youtube','facebook'])->filter();
     $profileUrl = route('profile.show', $profile->slug);
 @endphp
@@ -17,6 +18,7 @@
     <link rel="stylesheet" href="/css/app.css">
     @include('partials.brand-head')
     <link rel="stylesheet" href="/css/public-profile.css?v=profile-1">
+    @if($bookingServices->isNotEmpty())<link rel="stylesheet" href="/css/bookings.css?v=1">@endif
 </head>
 <body class="public-profile-body theme-{{ $profile->theme }}">
 <a class="profile-skip" href="#profile-content">Skip to profile</a>
@@ -27,6 +29,7 @@
             <a class="profile-nav-link" href="#about" data-profile-section="about" aria-label="About {{ $profile->display_name }}" title="About" aria-current="location">@include('partials.public-profile-icon', ['icon'=>'person'])</a>
             @if($publicLinks->isNotEmpty())<a class="profile-nav-link" href="#links" data-profile-section="links" aria-label="Links" title="Links">@include('partials.public-profile-icon', ['icon'=>'links'])</a>@endif
             @if($publicProducts->isNotEmpty())<a class="profile-nav-link" href="#shop" data-profile-section="shop" aria-label="Shop" title="Shop">@include('partials.public-profile-icon', ['icon'=>'shop'])</a>@endif
+            @if($bookingServices->isNotEmpty())<a class="profile-nav-link" href="#bookings" data-profile-section="bookings" aria-label="Bookings" title="Bookings">@include('partials.workspace-icon',['icon'=>'calendar'])</a>@endif
             <a class="profile-nav-link" href="#connect" data-profile-section="connect" aria-label="Stay connected" title="Stay connected">@include('partials.public-profile-icon', ['icon'=>'connect'])</a>
         </nav>
         <button class="profile-rail-share" type="button" data-profile-share aria-label="Share this profile" title="Share profile">@include('partials.public-profile-icon', ['icon'=>'share'])</button>
@@ -41,7 +44,7 @@
             @if($profile->bio)<p class="profile-bio">{{ $profile->bio }}</p>@endif
             @if($publicSocials->isNotEmpty())<div class="profile-socials" aria-label="Social accounts">@foreach($publicSocials as $platform=>$url)<a href="{{ $url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $platform === 'x' ? 'X / Twitter' : ucfirst($platform) }}" title="{{ $platform === 'x' ? 'X / Twitter' : ucfirst($platform) }}">@include('partials.public-profile-icon', ['icon'=>$platform])</a>@endforeach</div>@endif
             <div class="profile-discovery" data-profile-discovery hidden>
-                <div class="profile-filters" role="group" aria-label="Explore profile content"><button type="button" data-profile-filter="all" aria-pressed="true">Everything</button><button type="button" data-profile-filter="link" aria-pressed="false">Links</button>@if($publicProducts->isNotEmpty())<button type="button" data-profile-filter="product" aria-pressed="false">Shop</button>@endif</div>
+                <div class="profile-filters" role="group" aria-label="Explore profile content"><button type="button" data-profile-filter="all" aria-pressed="true">Everything</button><button type="button" data-profile-filter="link" aria-pressed="false">Links</button>@if($publicProducts->isNotEmpty())<button type="button" data-profile-filter="product" aria-pressed="false">Shop</button>@endif @if($bookingServices->isNotEmpty())<button type="button" data-profile-filter="booking" aria-pressed="false">Bookings</button>@endif</div>
                 <form class="profile-search" role="search" data-profile-search><label class="profile-sr-only" for="profile-search">Search {{ $profile->display_name }}’s links and products</label><input id="profile-search" type="search" name="q" maxlength="160" placeholder="Find a link or something you love…" autocomplete="off"><button type="submit" aria-label="Search profile">@include('partials.public-profile-icon', ['icon'=>'search'])</button></form>
                 <p class="profile-search-hint">A few good things, all in one place.</p>
                 <div class="profile-results-status" data-profile-results role="status" aria-live="polite" hidden></div>
@@ -79,6 +82,7 @@
                 <div class="profile-products-grid">@foreach($publicProducts as $product)<a class="profile-product-card" href="{{ route('shop.product', [$profile, $product]) }}" data-profile-item data-profile-kind="product" data-profile-search-text="{{ $product->name.' '.$product->description.' '.$product->type }}"><div class="profile-product-art">@if($product->image_path)<img src="{{ Storage::url($product->image_path) }}" alt="{{ $product->name }}" loading="lazy">@else<span aria-hidden="true">{{ mb_strtoupper(mb_substr($product->name,0,1)) }}</span><i aria-hidden="true"></i>@endif<span class="profile-product-type">{{ $product->type }}</span></div><div class="profile-product-copy"><h3>{{ $product->name }}</h3>@if($product->description)<p>{{ Str::limit($product->description,100) }}</p>@endif<div><strong>{{ $product->currency === 'NGN' ? '₦' : $product->currency.' ' }}{{ number_format($product->price) }}</strong><span class="profile-card-icon">@include('partials.public-profile-icon', ['icon'=>'shop'])</span></div></div></a>@endforeach</div>
             </section>
         @endif
+        @include('partials.profile-bookings')
         <div class="profile-search-empty" data-profile-empty hidden><span class="profile-card-icon">@include('partials.public-profile-icon', ['icon'=>'search'])</span><h2>No matches just yet.</h2><p>Try another word, or explore everything on this page.</p><button class="profile-button" type="button" data-profile-reset>Show everything</button></div>
         @if($profile->phone)<section class="profile-phone-card" aria-labelledby="profile-phone-title"><span class="profile-card-icon">@include('partials.public-profile-icon', ['icon'=>'phone'])</span><div><h2 id="profile-phone-title">A hello can go a long way.</h2><p>{{ $profile->phone }}</p></div><a class="profile-button" href="tel:{{ $profile->phone }}">Call {{ $profile->display_name }} @include('partials.public-profile-icon', ['icon'=>'phone'])</a></section>@endif
         <div class="profile-bottom-invitation"><span>Your world deserves a little space, too.</span><a href="{{ route('register') }}">Create your MyGee @include('partials.public-profile-icon', ['icon'=>'spark'])</a></div>
@@ -86,6 +90,6 @@
     </main>
 </div>
 <div class="profile-toast" role="status" aria-live="polite" data-profile-toast></div>
-<script src="/js/theme.js?v=auth-2"></script><script src="/js/public-profile.js?v=profile-1"></script>
+<script src="/js/theme.js?v=auth-2"></script><script src="/js/public-profile.js?v=profile-2"></script>
 </body>
 </html>

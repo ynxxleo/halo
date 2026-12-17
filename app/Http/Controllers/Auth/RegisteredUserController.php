@@ -29,8 +29,8 @@ class RegisteredUserController extends Controller
         $code=(string)random_int(100000,999999);
         $cardId=$request->session()->get('contactless_card_id');
         $user=DB::transaction(function()use($data,$phone,$code,$cardId){
-            $freePlan=Plan::where('slug','free')->first();
-            $user=User::create(['name'=>$data['name'],'email'=>$data['email'],'whatsapp_phone'=>$phone,'password'=>$data['password'],'plan'=>'free','plan_id'=>$freePlan?->id]);
+            $freePlan=Plan::where('is_active',true)->where('price',0)->orderByRaw("CASE WHEN slug = 'free' THEN 0 ELSE 1 END")->orderBy('sort_order')->firstOrFail();
+            $user=User::create(['name'=>$data['name'],'email'=>$data['email'],'whatsapp_phone'=>$phone,'password'=>$data['password'],'plan'=>$freePlan->slug,'plan_id'=>$freePlan->id]);
             Profile::create(['user_id'=>$user->id,'display_name'=>$user->name,'slug'=>$this->uniqueSlug($user->name),'phone'=>$phone]);
             LoginOtp::create(['user_id'=>$user->id,'code_hash'=>Hash::make($code),'expires_at'=>now()->addMinutes(10)]);
             if($cardId)ContactlessCard::whereKey($cardId)->update(['user_id'=>$user->id]);

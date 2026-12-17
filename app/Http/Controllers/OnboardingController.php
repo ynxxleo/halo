@@ -3,6 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Link;
+use App\Models\Plan;
+use App\Models\Product;
+use App\Services\BookingServiceManager;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use App\Models\OnboardingMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -23,48 +28,194 @@ class OnboardingController extends Controller
         'Finally, add your social profile URLs—Instagram, X, TikTok, LinkedIn, YouTube, or Facebook—one per line.',
     ];
 
-    public function show(Request $request): View {
-        $messages=$request->user()->onboardingMessages()->oldest()->get();
-        $answered=$messages->where('role','user')->pluck('step')->unique();
-        $nextStep=collect(range(0,6))->first(fn($step)=>!$answered->contains($step)) ?? 6;
-        $profile=$request->user()->profile()->with('links')->firstOrFail();
-        $linkRows=$profile->links->where('type','!=','phone')->take(4)->map(fn($link)=>['title'=>(string)$link->title,'url'=>(string)$link->url])->values()->all();
-        while(count($linkRows)<4)$linkRows[]=['title'=>'','url'=>''];
-        return view('pages.onboarding', [
-            'messages'=>$messages,
-            'profile'=>$profile,
-            'linkRows'=>$linkRows,
-            'socialRows'=>(array)($profile->socials??[]),
-            'nextStep'=>$nextStep,
-            'complete'=>$answered->contains(6),
+    public function plans(Request $request): View
+    {
+        return view('pages.onboarding-plans', ['plans' => Plan::where('is_active', true)->orderBy('sort_order')->orderBy('price')->get()]);
+    }
+
+    public function show(Request $request): View|RedirectResponse
+    {
+        if ($redirect = $this->requirePlan($request)) return $redirect;
+        $profile = $request->user()->profile()->with('links')->firstOrFail();
+        $linkRows = $profile->links->where('type', '!=', 'phone')->map(fn ($link) => ['id' => $link->id, 'title' => $link->title, 'url' => $link->url])->values()->all();
+        while (count($linkRows) < 3) $linkRows[] = ['id' => null, 'title' => '', 'url' => ''];
+        return view('pages.onboarding', ['profile' => $profile, 'linkRows' => $linkRows, 'socialRows' => (array) ($profile->socials ?? [])]);
+    }
+
+    public function setup(Request $request): RedirectResponse
+    {
+        if ($redirect = $this->requirePlan($request)) return $redirect;
+        abort_unless($request->user()->hasPlanFeature('link_pages'), 403);
+        $profile = $request->user()->profile;
+        $data = $request->validate([
+            'display_name' => ['required', 'string', 'max:120'], 'bio' => ['required', 'string', 'max:1000'],
+            'slug' => ['required', 'alpha_dash:ascii', 'max:100', Rule::unique('profiles', 'slug')->ignore($profile->id)],
+            'phone' => ['nullable', 'string', 'max:32', 'regex:/^\+?[0-9()\-\s]{7,32}$/'],
+            'theme' => ['required', Rule::in(['editorial-aura','noir-portfolio','citrus-studio','ocean-glass','clay-journal','neon-grid'])],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'links' => ['nullable', 'array', 'max:20'],
+            'links.*.id' => ['nullable', 'integer', Rule::exists('links', 'id')->where('profile_id', $profile->id)->where(fn ($q) => $q->where('type', '!=', 'phone'))],
+            'links.*.title' => ['nullable', 'required_with:links.*.url', 'string', 'max:120'],
+            'links.*.url' => ['nullable', 'required_with:links.*.title', 'url:http,https', 'max:2048'],
+            'socials' => ['nullable', 'array:instagram,x,tiktok,linkedin,youtube,facebook'],
+            'socials.*' => ['nullable', 'url:http,https', 'max:2048'],
+        ]);
+        if ($data['theme'] !== 'editorial-aura') abort_unless($request->user()->hasPlanFeature('premium_templates'), 403);
+        $avatar = $request->hasFile('avatar') ? $request->file('avatar')->store('avatars', 'public') : null;
+        $oldAvatar = $profile->avatar_path;
+        try {
+            DB::transaction(function () use ($request, $profile, $data, $avatar) {
+                $attributes = [
+                    'display_name' => $data['display_name'], 'bio' => $data['bio'], 'slug' => $data['slug'],
+                    'phone' => filled($data['phone'] ?? null) ? preg_replace('/[^0-9+]/', '', $data['phone']) : null,
+                    'theme' => $data['theme'], 'socials' => collect($data['socials'] ?? [])->filter()->all(),
+                ];
+                if ($avatar) $attributes['avatar_path'] = $avatar;
+                $profile->update($attributes);
+                $position = (int) $profile->links()->max('position') + 1;
+                foreach ($data['links'] ?? [] as $row) {
+                    $existing = filled($row['id'] ?? null) ? $profile->links()->where('type', '!=', 'phone')->findOrFail($row['id']) : null;
+                    if (blank($row['title'] ?? null) && blank($row['url'] ?? null)) { $existing?->delete(); continue; }
+                    if ($existing) $existing->update(['title' => $row['title'], 'url' => $row['url']]);
+                    else $profile->links()->create(['title' => $row['title'], 'url' => $row['url'], 'position' => $position++, 'is_active' => true]);
+                }
+                $request->user()->forceFill(['profile_setup_at' => now()])->save();
+            });
+        } catch (\Throwable $error) {
+            if ($avatar) Storage::disk('public')->delete($avatar);
+            throw $error;
+        }
+        if ($avatar && $oldAvatar) Storage::disk('public')->delete($oldAvatar);
+        return redirect()->route('onboarding.business')->with('status', 'Your link page is saved.');
+    }
+
+    public function business(Request $request): View|RedirectResponse
+    {
+        if ($redirect = $this->requireProfile($request)) return $redirect;
+        return view('pages.onboarding-business', ['profile' => $request->user()->profile]);
+    }
+
+    public function saveBusiness(Request $request): RedirectResponse
+    {
+        if ($redirect = $this->requireProfile($request)) return $redirect;
+        $data = $request->validate(['mode' => ['required', Rule::in(['store', 'bookings', 'skip'])]]);
+        if ($data['mode'] !== 'skip') abort_unless($request->user()->hasPlanFeature($data['mode'] === 'store' ? 'commerce' : 'bookings'), 403);
+        $request->user()->forceFill(['onboarding_business_mode' => $data['mode']])->save();
+        return redirect()->route(match ($data['mode']) { 'store' => 'onboarding.store', 'bookings' => 'onboarding.booking', default => 'review' });
+    }
+
+    public function store(Request $request): View|RedirectResponse
+    {
+        if ($redirect = $this->requireProfile($request)) return $redirect;
+        abort_unless($request->user()->hasPlanFeature('commerce'), 403);
+        return view('pages.onboarding-store', ['profile' => $request->user()->profile, 'product' => $request->user()->products()->find($request->user()->onboarding_product_id)]);
+    }
+
+    public function saveStore(Request $request): RedirectResponse
+    {
+        if ($redirect = $this->requireProfile($request)) return $redirect;
+        abort_unless($request->user()->hasPlanFeature('commerce'), 403);
+        $data = $request->validate([
+            'shop_title' => ['required', 'string', 'max:160'], 'shop_subtitle' => ['nullable', 'string', 'max:500'],
+            'store_theme' => ['required', Rule::in(['atelier-shop','future-market','warm-goods'])],
+            'name' => ['required', 'string', 'max:160'], 'description' => ['nullable', 'string', 'max:5000'],
+            'type' => ['required', Rule::in(['digital','physical','service'])], 'price' => ['required', 'integer', 'min:0', 'max:1000000000'],
+            'stock' => ['nullable', 'integer', 'min:0', 'max:1000000000'], 'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'file' => ['nullable', 'file', 'max:51200'],
+        ]);
+        $stored = [];
+        if ($request->hasFile('image')) $stored['image_path'] = $request->file('image')->store('products', 'public');
+        if ($request->hasFile('file')) $stored['file_path'] = $request->file('file')->store('products/files');
+        $old = [];
+        try {
+            DB::transaction(function () use ($request, $data, $stored, &$old) {
+                $user = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
+                $product = $user->products()->find($user->onboarding_product_id);
+                $attributes = array_intersect_key($data, array_flip(['name','description','type','price','stock'])) + $stored;
+                if ($product) {
+                    foreach ($stored as $field => $_) if ($product->$field) $old[$field] = $product->$field;
+                    $product->update($attributes);
+                } else {
+                    $base = Str::slug($data['name']) ?: 'my-first-product'; $slug = $base; $number = 2;
+                    while (Product::withTrashed()->where('user_id', $user->id)->where('slug', $slug)->exists()) $slug = $base.'-'.$number++;
+                    $product = $user->products()->create($attributes + ['slug' => $slug, 'currency' => 'NGN', 'is_active' => true, 'status' => 'active']);
+                }
+                $user->profile->update(['store_banner_title' => $data['shop_title'], 'store_banner_subtitle' => $data['shop_subtitle'] ?? null, 'store_theme' => $data['store_theme']]);
+                $user->forceFill(['onboarding_business_mode' => 'store', 'onboarding_product_id' => $product->id])->save();
+            });
+        } catch (\Throwable $error) {
+            foreach ($stored as $field => $path) Storage::disk($field === 'image_path' ? 'public' : 'local')->delete($path);
+            throw $error;
+        }
+        foreach ($old as $field => $path) Storage::disk($field === 'image_path' ? 'public' : 'local')->delete($path);
+        $request->user()->refresh();
+        return redirect()->route('review')->with('status', 'Your store and first product are saved.');
+    }
+
+    public function booking(Request $request): View|RedirectResponse
+    {
+        if ($redirect = $this->requireProfile($request)) return $redirect;
+        abort_unless($request->user()->hasPlanFeature('bookings'), 403);
+        return view('pages.onboarding-booking', ['profile' => $request->user()->profile, 'service' => $request->user()->bookingServices()->find($request->user()->onboarding_booking_service_id)]);
+    }
+
+    public function saveBooking(Request $request, BookingServiceManager $manager): RedirectResponse
+    {
+        if ($redirect = $this->requireProfile($request)) return $redirect;
+        abort_unless($request->user()->hasPlanFeature('bookings'), 403);
+        $data = $request->validate(BookingServiceManager::rules());
+        BookingServiceManager::validateSchedule($data);
+        DB::transaction(function () use ($request, $manager, $data) {
+            $user = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
+            $service = $user->bookingServices()->find($user->onboarding_booking_service_id);
+            if ($service) $service->update($data);
+            else $service = $manager->create($user, $data);
+            $user->forceFill(['onboarding_business_mode' => 'bookings', 'onboarding_booking_service_id' => $service->id])->save();
+        });
+        $request->user()->refresh();
+        return redirect()->route('review')->with('status', 'Your booking service is saved.');
+    }
+
+    public function review(Request $request): View|RedirectResponse
+    {
+        if ($redirect = $this->requireProfile($request)) return $redirect;
+        if (!$request->user()->onboarding_completed_at && $request->user()->onboardingNextRoute() !== 'review') return redirect()->route($request->user()->onboardingNextRoute());
+        $profile = $request->user()->profile()->with('links')->firstOrFail();
+        return view('pages.onboarding-ready', ['profile' => $profile,
+            'product' => $request->user()->products()->find($request->user()->onboarding_product_id),
+            'service' => $request->user()->bookingServices()->find($request->user()->onboarding_booking_service_id),
         ]);
     }
-    public function review(Request $request): View {
-        $profile=$request->user()->profile()->with('links')->firstOrFail();
-        $goals=$request->user()->onboardingMessages()->where('role','user')->where('step',2)->latest()->value('content');
-        return view('pages.review',compact('profile','goals'));
+
+    public function publish(Request $request): RedirectResponse
+    {
+        if ($redirect = $this->requireProfile($request)) return $redirect;
+        if (!$request->user()->onboarding_completed_at && $request->user()->onboardingNextRoute() !== 'review') return redirect()->route($request->user()->onboardingNextRoute());
+        abort_unless($request->user()->hasPlanFeature('link_pages'), 403);
+        DB::transaction(function () use ($request) {
+            $request->user()->profile->update(['is_published' => true, 'published_at' => now()]);
+            $request->user()->forceFill(['onboarding_completed_at' => now()])->save();
+            $request->user()->cards()->whereNull('profile_id')->update(['profile_id' => $request->user()->profile->id, 'status' => 'active', 'activated_at' => now()]);
+        });
+        return redirect()->route('published');
     }
-    public function setup(Request $request): RedirectResponse {
-        abort_unless($request->user()->hasPlanFeature('link_pages'),403,'Your current plan does not include page publishing.');
-        $profile=$request->user()->profile;
-        $data=$request->validate([
-            'display_name'=>['required','string','max:120'],'bio'=>['required','string','max:1000'],
-            'slug'=>['required','alpha_dash','max:100',Rule::unique('profiles','slug')->ignore($profile->id)],
-            'phone'=>['required','string','max:32','regex:/^\\+?[0-9()\\-\\s]{7,32}$/'],
-            'theme'=>['required','in:editorial-aura,noir-portfolio,citrus-studio,ocean-glass,clay-journal,neon-grid'],
-            'links'=>['nullable','array','max:8'],'links.*.title'=>['nullable','required_with:links.*.url','string','max:120'],'links.*.url'=>['nullable','url','max:2048'],
-            'socials'=>['nullable','array'],'socials.*'=>['nullable','url','max:2048'],
-        ]);
-        $phone=preg_replace('/[^0-9+]/','',$data['phone']);
-        $profile->update(['display_name'=>$data['display_name'],'bio'=>$data['bio'],'slug'=>Str::slug($data['slug']),'phone'=>$phone,'theme'=>$data['theme'],'socials'=>collect($data['socials']??[])->filter()->all()]);
-        $request->user()->update(['whatsapp_phone'=>$phone]);
-        $profile->links()->where('type','!=','phone')->delete();
-        foreach(collect($data['links']??[])->filter(fn($link)=>filled($link['title']??null)&&filled($link['url']??null))->values() as $position=>$link)$profile->links()->create(['title'=>$link['title'],'url'=>$link['url'],'position'=>$position,'is_active'=>true]);
-        return redirect()->route('review')->with('status','Your page details are saved.');
+
+    public function published(Request $request): View
+    {
+        return view('pages.published', ['profile' => $request->user()->profile()->with('links')->firstOrFail()]);
     }
-    public function published(Request $request): View {
-        return view('pages.published',['profile'=>$request->user()->profile()->with('links')->firstOrFail()]);
+
+    private function requirePlan(Request $request): ?RedirectResponse
+    {
+        return !$request->user()->plan_selected_at && !$request->user()->onboarding_completed_at ? redirect()->route('onboarding.plans') : null;
     }
+
+    private function requireProfile(Request $request): ?RedirectResponse
+    {
+        if ($redirect = $this->requirePlan($request)) return $redirect;
+        return !$request->user()->profile_setup_at && !$request->user()->onboarding_completed_at ? redirect()->route('onboarding') : null;
+    }
+
     public function message(Request $request): JsonResponse {
         $data=$request->validate(['content'=>['required','string','max:4000'],'step'=>['required','integer','min:0','max:6']]);
         OnboardingMessage::create([...$data,'user_id'=>$request->user()->id,'role'=>'user']);
@@ -82,11 +233,6 @@ class OnboardingController extends Controller
         $reply=$complete ? 'That’s everything I need. Your MyGee draft is ready to review.' : self::QUESTIONS[$data['step']+1];
         OnboardingMessage::create(['user_id'=>$request->user()->id,'role'=>'assistant','content'=>$reply,'step'=>$data['step']+1]);
         return response()->json(['reply'=>$reply,'complete'=>$complete,'redirect'=>$complete?route('review'):null]);
-    }
-    public function publish(Request $request): RedirectResponse {
-        $request->user()->profile->update(['is_published'=>true,'published_at'=>now()]);
-        $request->user()->cards()->whereNull('profile_id')->update(['profile_id'=>$request->user()->profile->id,'status'=>'active','activated_at'=>now()]);
-        return redirect()->route('published');
     }
     private function storeLinks(int $profileId,string $content): void {
         Link::where('profile_id',$profileId)->where('type','!=','phone')->delete();

@@ -2,7 +2,8 @@
 @section('title','Plans')
 @section('actions')<button class="primary-btn" type="button" onclick="document.getElementById('create-plan').toggleAttribute('hidden')">+ Create plan</button>@endsection
 @section('content')
-<div class="page-heading"><div><h2>Plans and feature access.</h2><p>Create free or paid plans and decide exactly what every plan unlocks.</p></div></div>
+<div class="page-heading"><div><h2>Plans and feature access.</h2><p>Set prices and choose the tools included in each paid plan. Free plans include link-in-bio publishing only.</p></div></div>
+<div class="card"><p><strong>Keep a free starting point.</strong> At least one free plan must stay active. A price of ₦0 always includes link-in-bio publishing only; its billing is set to forever. Paid plans can include commerce, bookings, MyGee AI, WhatsApp AI, priority support and contactless card management. Card management does not automatically order or ship a physical card.</p></div>
 <form id="create-plan" hidden class="card admin-plan-form" method="POST" action="{{ route('admin.plans.store') }}">@csrf
 <div class="card-head"><div><h3>New plan</h3><p>Prices are stored and displayed in Nigerian naira.</p></div></div>
 <div class="form-row"><div class="form-field"><label>Name</label><input name="name" required></div><div class="form-field"><label>Slug</label><input name="slug" placeholder="Generated from name"></div></div>
@@ -19,5 +20,5 @@
 @include('sales-assistant.plan-limits',['plan'=>$plan])
 <h4>Included features</h4><div class="feature-check-grid">@foreach($featureCatalog as $key=>$label)<label class="plan-feature-check"><input type="checkbox" name="features[]" value="{{ $key }}" @checked($plan->hasFeature($key))><span><b>{{ $label }}</b><small>{{ str_replace('_',' ',$key) }}</small></span></label>@endforeach</div>
 <input type="hidden" name="is_active" value="0"><input type="hidden" name="is_featured" value="0"><div class="plan-switches"><label><input type="checkbox" name="is_active" value="1" @checked($plan->is_active)> Active</label><label><input type="checkbox" name="is_featured" value="1" @checked($plan->is_featured)> Featured on pricing</label></div><button class="primary-btn">Save plan</button></form>
-<form class="admin-plan-delete" method="POST" action="{{ route('admin.plans.destroy',$plan) }}" onsubmit="return confirm('Delete this unused plan?')">@csrf @method('DELETE')<button class="ghost-btn" @disabled($plan->users_count||$plan->subscriptions_count)>Delete plan</button>@if($plan->users_count||$plan->subscriptions_count)<small>Plans with account history can be deactivated, but not deleted.</small>@endif</form></article>@endforeach</div>
+<form class="admin-plan-delete" method="POST" action="{{ route('admin.plans.destroy',$plan) }}" onsubmit="return confirm('Delete this unused plan?')">@csrf @method('DELETE')<button class="ghost-btn" @disabled($plan->users_count||$plan->subscriptions_count)>Delete plan</button>@if($plan->users_count||$plan->subscriptions_count)<small>Plans with account history can be deactivated when another free plan is available, but not deleted.</small>@endif</form></article>@endforeach</div>
 @endsection

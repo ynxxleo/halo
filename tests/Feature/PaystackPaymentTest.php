@@ -4,7 +4,7 @@ use App\Models\Order;use App\Models\Plan;use App\Models\Product;use App\Models\P
 class PaystackPaymentTest extends TestCase{
  use RefreshDatabase;
  protected function setUp():void{parent::setUp();config(['services.payments.driver'=>'paystack','services.paystack.secret_key'=>'sk_test_halo','services.paystack.base_url'=>'https://api.paystack.co']);Cache::flush();Mail::fake();}
- private function user(array $attributes=[]):User{$u=User::factory()->create($attributes);Profile::create(['user_id'=>$u->id,'display_name'=>$u->name,'slug'=>'pay-'.$u->id]);return $u;}
+ private function user(array $attributes=[]):User{$u=User::factory()->create($attributes);Profile::create(['user_id'=>$u->id,'display_name'=>$u->name,'slug'=>'pay-'.$u->id,'is_published'=>true]);return $u;}
  public function test_paid_plan_uses_paystack_and_activates_only_after_signed_webhook():void{
   Http::fake(['https://api.paystack.co/transaction/initialize'=>Http::response(['status'=>true,'data'=>['authorization_url'=>'https://checkout.paystack.com/access','reference'=>'ref']],200)]);
   $free=Plan::where('slug','free')->firstOrFail();$glow=Plan::where('slug','glow')->firstOrFail();$user=$this->user(['plan'=>'free','plan_id'=>$free->id]);

@@ -15,7 +15,7 @@ class AuthTest extends TestCase
         Mail::fake();$code=null;
         $this->post('/register',['name'=>'Test User','email'=>'test@example.com','phone'=>'+2348012345678','password'=>'password','password_confirmation'=>'password'])->assertRedirect(route('login.otp'));
         $this->assertGuest();Mail::assertSent(HaloMail::class,function($mail)use(&$code){$code=$mail->data['code']??null;return $mail->template==='login-otp';});
-        $this->post(route('login.otp.verify'),['code'=>$code])->assertRedirect(route('onboarding'));
+        $this->post(route('login.otp.verify'),['code'=>$code])->assertRedirect(route('onboarding.plans'));
         $this->assertAuthenticated();$this->assertNotNull(User::first()->email_verified_at);Mail::assertQueued(HaloMail::class,fn($mail)=>$mail->template==='signup');
     }
     public function test_admin_area_rejects_regular_users(): void {

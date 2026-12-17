@@ -22,7 +22,7 @@ class MarketingTest extends TestCase
         $user = User::factory()->create(['name' => 'Ada Nwosu']);
         $this->actingAs($user)->get(route('home'))
             ->assertOk()
-            ->assertSee('Hi, Ada')
+            ->assertSee('Open Ada’s dashboard')
             ->assertSee(route('dashboard'));
     }
 

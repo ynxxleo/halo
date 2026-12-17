@@ -60,7 +60,7 @@ class OnboardingFlowTest extends TestCase
         $this->actingAs($user)->postJson(route('onboarding.message'),['content'=>'Resume Studio','step'=>0])->assertOk();
         $this->actingAs($user)->get(route('onboarding'))
             ->assertOk()
-            ->assertSee('Build your public page.')
+            ->assertViewIs('pages.onboarding')
             ->assertSee('Link name 1')
             ->assertSee('Resume Studio');
     }

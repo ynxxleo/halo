@@ -39,7 +39,8 @@ class AuthenticatedSessionController extends Controller
         if(!$otp||$otp->expires_at->isPast()||$otp->attempts>=5||!Hash::check($data['code'],$otp->code_hash)){if($otp)$otp->increment('attempts');return back()->withErrors(['code'=>'That code is invalid or has expired.']);}
         $otp->update(['used_at'=>now()]);$signup=(bool)$request->session()->pull('login_otp_signup',false);if($signup)$user->forceFill(['email_verified_at'=>now()])->save();Auth::login($user,$request->session()->pull('login_otp_remember',false));$request->session()->forget(['login_otp_user','login_otp_email']);$request->session()->regenerate();
         if($signup)Mail::to($user)->queue(new HaloMail('Welcome to MyGee','signup',compact('user')));else Mail::to($user)->queue(new HaloMail('New login to your MyGee account','login',['user'=>$user,'time'=>now()->format('j M Y, H:i T'),'ip'=>$request->ip()]));
-        return redirect()->intended(route($signup?'onboarding':($user->isAdmin()?'admin.dashboard':'dashboard')));
+        if($signup){$request->session()->forget('url.intended');return redirect()->route('onboarding.plans');}
+        return redirect()->intended(route($user->isAdmin()?'admin.dashboard':($user->onboardingNextRoute())));
     }
     public function destroy(Request $request): RedirectResponse {
         Auth::guard('web')->logout(); $request->session()->invalidate(); $request->session()->regenerateToken();

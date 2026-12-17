@@ -18,6 +18,7 @@ class OrderController extends Controller
     public function store(Request $request,PaystackService $paystack): RedirectResponse {
         $data=$request->validate(['product_id'=>['nullable','required_without:product_slug','exists:products,id'],'product_slug'=>['nullable','required_without:product_id','string'],'quantity'=>['required','integer','min:1','max:20'],'email'=>['required','email'],'name'=>['required','string','max:120'],'address'=>['nullable','string','max:1000']]);
         $product=Product::query()->when($data['product_id']??null,fn($query,$id)=>$query->whereKey($id),fn($query)=>$query->where('slug',$data['product_slug']))->where('is_active',true)->firstOrFail();
+        abort_unless($product->status === 'active' && $product->user->is_active && $product->user->hasPlanFeature('commerce') && $product->user->profile?->is_published,404);
         abort_if($product->stock!==null && $product->stock<$data['quantity'],422,'Insufficient stock.');
         $order=DB::transaction(function()use($request,$data,$product){
             $total=$product->price*$data['quantity'];

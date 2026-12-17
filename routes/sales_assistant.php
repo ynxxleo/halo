@@ -27,7 +27,7 @@ Route::middleware(['auth', 'admin', 'throttle:30,1'])->prefix('admin/whatsapp-ai
     Route::post('/usage/{id}/hold', [AdminController::class, 'holdPurchase'])->whereNumber('id')->name('usage.hold');
 });
 
-Route::middleware(['auth', 'throttle:60,1'])->prefix('whatsapp-ai')->name('sales.')->group(function () {
+Route::middleware(['auth', 'plan.feature:whatsapp_ai', 'throttle:60,1'])->prefix('whatsapp-ai')->name('sales.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('index');
     Route::post('/connection', [DashboardController::class, 'connect'])->name('connect');
     Route::post('/signup', [DashboardController::class, 'signup'])->name('signup');

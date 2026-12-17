@@ -57,6 +57,7 @@
     const terms = query.split(/\s+/u).filter(Boolean);
     let linkCount = 0;
     let productCount = 0;
+    let bookingCount = 0;
 
     items.forEach(item => {
       const matchesKind = selectedFilter === 'all' || item.dataset.profileKind === selectedFilter;
@@ -65,6 +66,7 @@
       if (!item.hidden) {
         if (item.dataset.profileKind === 'link') linkCount += 1;
         if (item.dataset.profileKind === 'product') productCount += 1;
+        if (item.dataset.profileKind === 'booking') bookingCount += 1;
       }
     });
 
@@ -74,12 +76,12 @@
       section.hidden = sectionItems.length ? sectionItems.every(item => item.hidden) : searching;
     });
 
-    const total = linkCount + productCount;
+    const total = linkCount + productCount + bookingCount;
     if (emptyState) emptyState.hidden = !searching || total > 0;
     if (resultsStatus) {
       resultsStatus.hidden = !searching;
       resultsStatus.textContent = searching
-        ? `${total} ${total === 1 ? 'result' : 'results'} found: ${linkCount} ${linkCount === 1 ? 'link' : 'links'} and ${productCount} ${productCount === 1 ? 'product' : 'products'}.`
+        ? `${total} ${total === 1 ? 'result' : 'results'} found: ${linkCount} ${linkCount === 1 ? 'link' : 'links'} and ${productCount} ${productCount === 1 ? 'product' : 'products'}${bookingCount ? ` and ${bookingCount} ${bookingCount === 1 ? 'booking' : 'bookings'}` : ''}.`
         : '';
     }
     window.requestAnimationFrame(updateActiveSection);

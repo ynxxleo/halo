@@ -33,14 +33,15 @@
                 ['dashboard','Overview','home',null], ['links','Links','links','link_pages'],
                 ['analytics','Analytics','analytics','analytics'], ['appearance','Appearance','appearance',null],
                 ['audience','Audience','audience',null], ['commerce','Commerce','commerce','commerce'],
+                ['bookings.index','Bookings','calendar','bookings'],
                 ['withdrawals','Withdrawals','withdrawals','withdrawals'], ['card.manage','Contactless','card','contactless'],
                 ['settings','Settings','settings',null],
             ] as [$destination, $label, $glyph, $feature])
                 @continue($feature && !$workspaceUser->hasPlanFeature($feature))
-                <a class="workspace-nav-link" href="{{ route($destination) }}" aria-label="{{ $label }}" title="{{ $label }}" @if(request()->routeIs($destination) || ($destination === 'commerce' && request()->routeIs('collections')) || ($destination === 'appearance' && request()->routeIs('onboarding', 'review', 'published'))) aria-current="page" @endif>@include('partials.workspace-icon', ['icon' => $glyph])<span class="workspace-nav-label">{{ $label }}</span></a>
+                <a class="workspace-nav-link" href="{{ route($destination) }}" aria-label="{{ $label }}" title="{{ $label }}" @if(request()->routeIs($destination) || ($destination === 'commerce' && request()->routeIs('collections')) || ($destination === 'bookings.index' && request()->routeIs('bookings.*', 'booking-services.*')) || ($destination === 'appearance' && request()->routeIs('onboarding', 'review', 'published'))) aria-current="page" @endif>@include('partials.workspace-icon', ['icon' => $glyph])<span class="workspace-nav-label">{{ $label }}</span></a>
             @endforeach
             @if($canUseAI)<a class="workspace-nav-link workspace-nav-ai" href="{{ $workspaceOverview ? '#dashboard-ai' : route('halo-ai') }}" @if(request()->routeIs('halo-ai')) aria-current="page" @endif aria-label="Ask MyGee AI" title="Ask MyGee AI">@include('partials.workspace-icon', ['icon' => 'ai'])<span class="workspace-nav-label">MyGee AI</span></a>@endif
-            @if(config('sales_assistant.enabled'))<a class="workspace-nav-link" href="{{ route('sales.index') }}" @if(request()->routeIs('sales.*')) aria-current="page" @endif aria-label="WhatsApp AI" title="WhatsApp AI">@include('partials.workspace-icon', ['icon' => 'commerce'])<span class="workspace-nav-label">WhatsApp AI</span></a>@endif
+            @if(config('sales_assistant.enabled') && $workspaceUser->hasPlanFeature('whatsapp_ai'))<a class="workspace-nav-link" href="{{ route('sales.index') }}" @if(request()->routeIs('sales.*')) aria-current="page" @endif aria-label="WhatsApp AI" title="WhatsApp AI">@include('partials.workspace-icon', ['icon' => 'commerce'])<span class="workspace-nav-label">WhatsApp AI</span></a>@endif
         </nav>
         <a class="workspace-rail-user" href="{{ route('settings') }}" aria-label="Account settings" title="Account settings">{{ mb_strtoupper(mb_substr($workspaceUser->name, 0, 1)) }}</a>
     </aside>

@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [\App\Http\Middleware\CompleteOnboarding::class]);
         $middleware->alias(['admin' => AdminMiddleware::class,'plan.feature'=>RequirePlanFeature::class]);
         $middleware->validateCsrfTokens(except:['webhooks/whatsapp','webhooks/paystack','webhooks/whatsapp-sales']);
     })

@@ -196,8 +196,6 @@ class AccountWorkspaceTest extends TestCase
                 [route('account.unpublish'), 'POST', []],
                 [route('account.destroy'), 'DELETE', ['password']],
             ],
-            'onboarding' => [[route('onboarding.setup'), 'POST', ['display_name', 'phone', 'slug', 'links[0][title]', 'links[0][url]', 'theme']]],
-            'review' => [[route('profile.publish'), 'POST', []]],
             'published' => [],
         ];
 
@@ -301,7 +299,7 @@ class AccountWorkspaceTest extends TestCase
     public function test_all_whatsapp_sections_share_the_workspace_and_keep_tenant_content_separate(): void
     {
         config(['sales_assistant.enabled' => true, 'sales_assistant.simulator' => true]);
-        $user = $this->creator();
+        $user = $this->creator(['plan'=>'studio','plan_id'=>Plan::where('slug','studio')->value('id')]);
         $other = $this->creator();
         Knowledge::create(['user_id' => $user->id, 'kind' => 'faq', 'title' => 'Owned delivery policy', 'content' => 'Owned shipping information.']);
         Knowledge::create(['user_id' => $other->id, 'kind' => 'faq', 'title' => 'Private other merchant policy', 'content' => 'Private other merchant knowledge.']);

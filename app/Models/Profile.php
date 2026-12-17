@@ -12,5 +12,6 @@ class Profile extends Model
     protected function casts(): array { return ['colors'=>'array','socials'=>'array','is_published'=>'boolean','published_at'=>'datetime']; }
     public function user() { return $this->belongsTo(User::class); }
     public function links() { return $this->hasMany(Link::class)->orderBy('position'); }
+    public function services() { return $this->hasMany(BookingService::class, 'user_id', 'user_id'); }
     public function products() { return $this->hasMany(Product::class, 'user_id', 'user_id'); }
 }

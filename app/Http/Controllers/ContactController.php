@@ -25,7 +25,7 @@ class ContactController extends Controller
         ]);
         $ticket = SupportTicket::create($data + [
             'user_id' => $request->user()?->id,
-            'priority' => 'normal',
+            'priority' => $request->user()?->hasPlanFeature('priority_support') ? 'high' : 'normal',
             'status' => 'open',
         ]);
         return back()->with('status', "Thanks — your request {$ticket->number} has been received.");

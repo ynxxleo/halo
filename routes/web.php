@@ -15,6 +15,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardSectionController;
 use App\Http\Controllers\HaloAssistantController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\BookingController;
+use App\Http\Controllers\PublicBookingController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
@@ -82,6 +84,13 @@ Route::middleware('auth')->group(function(){
     Route::post('/logout',[AuthenticatedSessionController::class,'destroy'])->name('logout');
     Route::post('/plans/{plan}/upgrade',[PlanController::class,'upgrade'])->name('plans.upgrade');
     Route::get('/dashboard',DashboardController::class)->name('dashboard');
+    Route::get('/onboarding/plans',[OnboardingController::class,'plans'])->name('onboarding.plans');
+    Route::get('/onboarding/business',[OnboardingController::class,'business'])->name('onboarding.business');
+    Route::post('/onboarding/business',[OnboardingController::class,'saveBusiness'])->name('onboarding.business.save');
+    Route::get('/onboarding/store',[OnboardingController::class,'store'])->name('onboarding.store');
+    Route::post('/onboarding/store',[OnboardingController::class,'saveStore'])->name('onboarding.store.save');
+    Route::get('/onboarding/booking',[OnboardingController::class,'booking'])->name('onboarding.booking');
+    Route::post('/onboarding/booking',[OnboardingController::class,'saveBooking'])->name('onboarding.booking.save');
     Route::get('/onboarding',[OnboardingController::class,'show'])->name('onboarding');
     Route::post('/onboarding',[OnboardingController::class,'setup'])->name('onboarding.setup');
     Route::post('/onboarding/message',[OnboardingController::class,'message'])->middleware('throttle:30,1')->name('onboarding.message');
@@ -117,6 +126,10 @@ Route::middleware('auth')->group(function(){
     Route::post('/products',[ProductController::class,'store'])->middleware('plan.feature:commerce')->name('products.store');
     Route::patch('/products/{product}',[ProductController::class,'update'])->middleware('plan.feature:commerce')->name('products.update');
     Route::delete('/products/{product}',[ProductController::class,'destroy'])->middleware('plan.feature:commerce')->name('products.destroy');
+    Route::get('/bookings',[BookingController::class,'index'])->middleware('plan.feature:bookings')->name('bookings.index');
+    Route::post('/booking-services',[BookingController::class,'store'])->middleware('plan.feature:bookings')->name('booking-services.store');
+    Route::patch('/booking-services/{service}',[BookingController::class,'update'])->middleware('plan.feature:bookings')->name('booking-services.update');
+    Route::patch('/bookings/{booking}',[BookingController::class,'updateStatus'])->middleware('plan.feature:bookings')->name('bookings.status');
     Route::get('/card',[DashboardSectionController::class,'card'])->middleware('plan.feature:contactless')->name('card.manage');
     Route::patch('/cards/{card}',[ContactlessCardController::class,'update'])->middleware('plan.feature:contactless')->name('cards.update');
     Route::get('/settings',[DashboardSectionController::class,'settings'])->name('settings');
@@ -125,6 +138,10 @@ Route::middleware('auth')->group(function(){
     Route::post('/account/unpublish',[AccountController::class,'unpublish'])->name('account.unpublish');
     Route::delete('/account',[AccountController::class,'destroy'])->name('account.destroy');
 });
+
+Route::get('/h/{profile:slug}/bookings',[PublicBookingController::class,'index'])->name('booking.public.index');
+Route::get('/h/{profile:slug}/bookings/{service:slug}',[PublicBookingController::class,'show'])->name('booking.public.show');
+Route::post('/h/{profile:slug}/bookings/{service:slug}',[PublicBookingController::class,'store'])->middleware('throttle:10,1')->name('booking.public.store');
 
 Route::get('/h/{profile:slug}/shop',[StorefrontController::class,'index'])->name('shop');
 Route::get('/h/{profile:slug}/shop/{product:slug}',[StorefrontController::class,'show'])->scopeBindings()->name('shop.product');

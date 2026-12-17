@@ -44,14 +44,15 @@ class PlanManagementTest extends TestCase
         $this->assertFalse($free->fresh()->hasFeature('commerce'));
     }
 
-    public function test_user_can_upgrade_and_subscription_history_is_recorded():void
+    public function test_user_cannot_activate_paid_plan_without_verified_payment():void
     {
         $free=Plan::where('slug','free')->firstOrFail();
         $glow=Plan::where('slug','glow')->firstOrFail();
         $user=$this->user(['plan'=>'free','plan_id'=>$free->id]);
-        $this->actingAs($user)->post(route('plans.upgrade',$glow))->assertRedirect(route('settings'));
-        $this->assertSame($glow->id,$user->fresh()->plan_id);
-        $this->assertDatabaseHas('plan_subscriptions',['user_id'=>$user->id,'plan_id'=>$glow->id,'status'=>'active','currency'=>'NGN','amount'=>14500]);
+        config(['services.payments.driver'=>'manual']);
+        $this->actingAs($user)->post(route('plans.upgrade',$glow))->assertSessionHasErrors('payment');
+        $this->assertSame($free->id,$user->fresh()->plan_id);
+        $this->assertDatabaseMissing('plan_subscriptions',['user_id'=>$user->id,'plan_id'=>$glow->id,'status'=>'active']);
     }
 
     public function test_plan_features_control_protected_dashboard_tools():void
