@@ -3,9 +3,15 @@ namespace App\Http\Controllers;
 use App\Services\PaystackPaymentProcessor;use App\Services\PaystackService;use Illuminate\Http\RedirectResponse;use Illuminate\Http\Request;use Symfony\Component\HttpFoundation\Response;
 class PaystackController extends Controller{
  public function callback(Request $request,PaystackService $paystack,PaystackPaymentProcessor $processor):RedirectResponse{
+  $reference=$this->callbackReference($request);
+  if($reference===null)return redirect()->route('pricing')->withErrors(['payment'=>'This payment link is incomplete or invalid. Return to your account to check its payment status.']);
   try{
-   $reference=$request->string('reference')->toString();
-   $type=$processor->charge($paystack->verify($reference));
+   if(!\App\Models\Order::where('payment_reference',$reference)->exists()&&!\App\Models\PlanSubscription::where('payment_reference',$reference)->exists()){
+    return redirect()->route('pricing')->withErrors(['payment'=>'We could not find this checkout. Return to your account to check its payment status.']);
+   }
+   $data=$paystack->verifyForCallback($reference);
+   if(!is_string(data_get($data,'reference'))||!hash_equals($reference,$data['reference']))throw new \RuntimeException('Paystack verification returned a different payment reference.');
+   $type=$processor->charge($data);
    if($type==='plan'){
     $subscription=\App\Models\PlanSubscription::where('payment_reference',$reference)->firstOrFail();
     $owner=$request->user();
@@ -15,7 +21,14 @@ class PaystackController extends Controller{
     return redirect()->route('settings')->with('status','Paystack payment confirmed.');
    }
    return redirect()->route('order.success',\App\Models\Order::where('payment_reference',$reference)->firstOrFail())->with('status','Paystack payment confirmed.');
-  }catch(\Throwable $e){report($e);return redirect()->route('pricing')->withErrors(['payment'=>'We could not verify that payment. No access was changed.']);}
+  }catch(\Throwable $e){report($e);return redirect()->route('pricing')->withErrors(['payment'=>'We could not finish confirming your payment. If checkout succeeded, do not pay again. Return to your account or retry this confirmation link shortly.']);}
+ }
+ private function callbackReference(Request $request):?string{
+  $reference=$request->query('reference');$alias=$request->query('trxref');
+  foreach([$reference,$alias] as $value)if($value!==null&&!is_string($value))return null;
+  if($reference!==null&&$reference!==''&&$alias!==null&&$alias!==''&&!hash_equals($reference,$alias))return null;
+  $reference=$reference!==null&&$reference!==''?$reference:$alias;
+  return is_string($reference)&&preg_match('/\A[A-Za-z0-9._=-]{1,255}\z/',$reference)?$reference:null;
  }
  public function webhook(Request $request,PaystackService $paystack,PaystackPaymentProcessor $processor):Response{if(!$paystack->validSignature($request->getContent(),$request->header('x-paystack-signature')))abort(401);$event=$request->input('event');$data=(array)$request->input('data',[]);try{
  if($event==='charge.success'){
