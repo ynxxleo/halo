@@ -1,8 +1,8 @@
 @extends('layouts.dashboard')
 @section('title','WhatsApp AI')
 @section('heading','WhatsApp AI')
+@push('styles')<link rel="stylesheet" href="{{ asset('css/whatsapp-ai.css') }}">@endpush
 @section('content')
-<link rel="stylesheet" href="{{ asset('css/whatsapp-ai.css') }}">
 <div class="wa">
     <header class="wa-heading"><div><span class="wa-eyebrow">MyGee SALES ASSISTANT</span><h2>Good conversations. Growing business.</h2><p>Your WhatsApp inbox, business knowledge, and AI sales assistant, together.</p></div><a class="primary-btn purple" href="{{ route('sales.index',['section'=>'connection']) }}">Manage connection</a></header>
     <nav class="wa-tabs" aria-label="WhatsApp AI sections">

@@ -1,0 +1,423 @@
+/* Account sections share the overview's glass surfaces and quiet typography. */
+.workspace-section-page {
+    --workspace-input: #ffffffb8;
+    --workspace-accent: #655c85;
+    --workspace-accent-soft: #e6e1f280;
+    --workspace-positive: #267668;
+    --workspace-negative: #a54e5b;
+    --ink: var(--workspace-ink);
+    --muted: var(--workspace-muted);
+    --border: var(--workspace-line);
+    --white: var(--workspace-input);
+    --soft: var(--workspace-surface);
+    --purple: var(--workspace-accent);
+    --purple-soft: var(--workspace-accent-soft);
+    --danger: var(--workspace-negative);
+}
+.workspace-page-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 0 26px; border-bottom: 1px solid var(--workspace-line); margin-bottom: 28px; }
+.workspace-page-header h1 { margin: 0; color: var(--workspace-ink); font-size: clamp(26px, 2.5vw, 36px); font-weight: 500; line-height: 1.15; letter-spacing: -.055em; }
+.workspace-page-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.workspace-page-actions:empty { display: none; }
+.workspace-page-actions form { margin: 0; }
+.workspace-page-header :is(.primary-btn, .secondary-btn, .ghost-btn),
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(.primary-btn, .secondary-btn, .ghost-btn) { min-height: 44px; padding: 11px 17px; border: 1px solid var(--workspace-line); border-radius: 13px; font-size: 12px; line-height: 1.5; font-weight: 500; text-align: center; box-shadow: none; transition: background .18s, border-color .18s; }
+.workspace-page-header :is(.primary-btn, .primary-btn.purple),
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(.primary-btn, .primary-btn.purple) { background: #252933; border-color: #252933; color: #fff; }
+.workspace-page-header .secondary-btn,
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .secondary-btn { background: var(--workspace-accent-soft); color: var(--workspace-accent); }
+.workspace-page-header .ghost-btn,
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .ghost-btn { background: var(--workspace-surface); color: var(--workspace-ink); }
+.workspace-page-header :is(.primary-btn, .ghost-btn):hover,
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(.primary-btn, .ghost-btn):hover { transform: none; filter: brightness(.96); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) button:disabled { opacity: .5; cursor: not-allowed; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) { min-width: 0; color: var(--workspace-ink); font-size: 13px; line-height: 1.6; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) > * { min-width: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) [hidden], :is(.workspace-page-content, .workspace-section-page > .modal-app) .hidden { display: none !important; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(input, select, textarea, fieldset) { min-width: 0; max-width: 100%; font-family: inherit; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) form { min-width: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(h2, h3, h4, b, strong) { color: inherit; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(h2, h3, h4) { font-weight: 500; line-height: 1.25; letter-spacing: -.035em; overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) h2 { font-size: 25px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) h3 { margin: 0 0 12px; font-size: 18px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) h4 { font-size: 15px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) p { color: var(--workspace-muted); line-height: 1.7; overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) small { color: var(--workspace-muted); font-size: 11px; line-height: 1.6; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(code, a, td, .activity small) { overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) code { padding: 2px 5px; border-radius: 5px; background: var(--workspace-surface); font-size: .9em; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin: 0 0 26px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .page-heading h2 { margin: 0 0 8px; font-size: clamp(23px, 2.3vw, 30px); line-height: 1.18; letter-spacing: -.045em; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .page-heading p { max-width: 760px; margin: 0; font-size: 13px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card { min-width: 0; padding: 24px; border: 1px solid #ffffffb3; border-radius: 24px; background: var(--workspace-surface); color: var(--workspace-ink); box-shadow: none; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card:hover { transform: none; box-shadow: none; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card > :first-child { margin-top: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card > :last-child { margin-bottom: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card-head { align-items: flex-start; gap: 16px; margin: 0 0 20px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card-head > div { min-width: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card-head h3 { margin: 0 0 7px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card-head p { margin: 0; font-size: 12px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card-head > a { flex: 0 0 auto; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .editor-stack { min-width: 0; gap: 18px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .empty-state { padding: 44px 24px; text-align: center; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .empty-state h3 { font-size: 21px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .empty-state p { max-width: 480px; margin-inline: auto; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .empty-state a:not(.primary-btn) { text-decoration: underline; text-underline-offset: 3px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .form-field { min-width: 0; margin: 17px 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .form-field label { margin-bottom: 8px; color: var(--workspace-ink); font-size: 12px; font-weight: 500; line-height: 1.5; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .form-field :is(input, select, textarea),
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .admin-search,
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .copy-field input,
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .link-copy > input { width: 100%; min-height: 46px; padding: 12px 14px; border: 1px solid var(--workspace-line); border-radius: 12px; outline: none; background: var(--workspace-input); color: var(--workspace-ink); font-size: 13px; line-height: 1.5; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .form-field textarea { display: block; min-height: 96px; resize: vertical; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) input::placeholder,
+:is(.workspace-page-content, .workspace-section-page > .modal-app) textarea::placeholder { color: var(--workspace-muted); opacity: .8; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(input, select, textarea):focus-visible { outline: 2px solid #8798ba; outline-offset: 3px; box-shadow: none; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .form-field small { display: block; margin-top: 7px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) input[type="checkbox"],
+:is(.workspace-page-content, .workspace-section-page > .modal-app) input[type="radio"] { width: 17px; height: 17px; min-height: 0; margin: 0 5px 0 0; padding: 0; flex: 0 0 auto; accent-color: var(--workspace-accent); vertical-align: middle; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) input[type="file"] { padding: 9px; font-size: 11px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) input[type="file"]::file-selector-button { min-height: 30px; max-width: 100%; margin-right: 8px; padding: 5px 9px; border: 0; border-radius: 7px; background: var(--workspace-accent-soft); color: var(--workspace-ink); font: inherit; cursor: pointer; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .password-field-wrap input { padding-right: 76px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .password-toggle { min-height: 34px; padding: 7px 10px; background: var(--workspace-accent-soft); color: var(--workspace-ink); font-size: 11px; font-weight: 500; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .metric-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0 0 24px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card.metric { padding: 21px; border-radius: 22px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .metric b { display: block; color: var(--workspace-muted); font-size: 11px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .metric strong { display: block; margin: 15px 0 4px; color: var(--workspace-ink); font-size: clamp(25px, 2.6vw, 34px); font-weight: 500; line-height: 1.1; letter-spacing: -.055em; overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(.up, .stock-ok) { color: var(--workspace-positive); font-size: 11px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .down { color: var(--workspace-negative); font-size: 11px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .status-pill { display: inline-flex; align-items: center; min-height: 26px; padding: 4px 9px; border: 1px solid #32776a22; border-radius: 999px; background: #32776a0e; color: var(--workspace-positive); font-size: 10px; font-weight: 500; line-height: 1.4; white-space: nowrap; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .risk-pill { background: #b9791a12; border-color: #b9791a25; color: #91601d; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .blocked-pill { background: #a54e5b0c; border-color: #a54e5b25; color: var(--workspace-negative); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .admin-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .table { width: 100%; min-width: 620px; border-collapse: collapse; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .table :is(th, td) { padding: 16px 13px; border-bottom: 1px solid var(--workspace-line); vertical-align: top; font-size: 12px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .table th { color: var(--workspace-muted); font-size: 10px; font-weight: 500; letter-spacing: .03em; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .table th:first-child,
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .table td:first-child { padding-left: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .table tbody tr { cursor: auto; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .table tbody tr:hover { background: #ffffff30; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .table tr:last-child td { border-bottom: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .table td form { margin: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .table select { min-height: 36px; max-width: 160px; padding: 7px 9px; border: 1px solid var(--workspace-line); border-radius: 9px; background: var(--workspace-input); color: var(--workspace-ink); font: inherit; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .admin-search { width: min(100%, 300px); min-width: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card-head form { min-width: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) nav[role="navigation"] { margin-top: 20px; font-size: 12px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) nav[role="navigation"] svg { width: 18px; height: 18px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) nav[role="navigation"] a,
+:is(.workspace-page-content, .workspace-section-page > .modal-app) nav[role="navigation"] span[aria-current="page"] > span { background: var(--workspace-surface); border-color: var(--workspace-line); color: var(--workspace-ink); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .pagination { flex-wrap: wrap; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .link-row { grid-template-columns: 18px 40px minmax(0, 1fr) 42px; align-items: start; gap: 16px; margin-bottom: 14px; padding: 20px; border-color: #ffffffb3; border-radius: 22px; background: var(--workspace-surface); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .drag { padding-top: 14px; color: var(--workspace-muted); font-size: 11px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .link-icon { width: 40px; height: 40px; margin-top: 4px; border: 1px solid #ffffffa6; border-radius: 13px; background: var(--workspace-accent-soft); color: var(--workspace-accent); font-size: 17px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .link-copy { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-width: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .link-copy > .form-row { width: 100%; flex: 0 0 100%; margin-bottom: 4px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .link-copy .form-field { margin: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .link-copy > label { display: inline-flex; align-items: center; min-height: 40px; margin-right: auto; font-size: 12px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .link-copy > input { min-height: 40px; border-radius: 10px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .link-copy > :is(b, small) { display: block; width: 100%; overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .row-actions { margin-top: 4px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--workspace-line); border-radius: 12px; background: var(--workspace-input); color: var(--workspace-ink); font-size: 18px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .appearance-layout { grid-template-columns: minmax(0, 1fr) minmax(240px, 310px); align-items: start; gap: 26px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .appearance-layout > div:last-child { min-width: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .visual-template-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 20px 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(.visual-template-option, .store-template-option) { min-width: 0; padding: 7px; border: 1px solid var(--workspace-line); border-radius: 15px; background: #ffffff30; transition: border-color .18s, background .18s; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(.visual-template-option, .store-template-option):has(input:checked) { border-color: var(--workspace-accent); background: var(--workspace-accent-soft); box-shadow: 0 0 0 1px var(--workspace-accent); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(.visual-template-option, .store-template-option):has(input:focus-visible) { outline: 2px solid #8798ba; outline-offset: 4px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(.visual-template-option, .store-template-option) input { width: 1px; height: 1px; margin: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .visual-template-art { aspect-ratio: 4 / 5; border-radius: 10px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(.visual-template-option, .store-template-option) b { font-size: 11px; font-weight: 500; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) :is(.visual-template-option, .store-template-option) small { display: block; margin-top: 3px; font-size: 9px; line-height: 1.5; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .phone-preview { position: sticky; top: 24px; width: min(100%, 290px); height: auto; aspect-ratio: .51; margin: 0 auto; padding: 8px; border: 1px solid #ffffff33; border-radius: 36px; background: #222831; box-shadow: 0 18px 45px #20293b1a; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .phone-screen { width: 100%; height: 100%; padding: 34px 15px 26px; border-radius: 28px; background: linear-gradient(155deg, #f4f8f7, #d9ece6); color: #254942; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .phone-screen .user-avatar { width: 55px; height: 55px; background: #c6ded7; color: #356458; font-size: 14px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .phone-screen h3 { margin: 12px 0 8px; font-size: 17px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .phone-screen p { max-height: 75px; margin: 0 0 20px; overflow: hidden; color: #607f75; font-size: 11px; line-height: 1.6; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .preview-link { margin: 9px 0; padding: 12px 10px; border: 1px solid #ffffff99; border-radius: 11px; background: #ffffffc7; color: #31564e; font-size: 10px; font-weight: 500; overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .preview-credit { margin-top: 22px; color: #628176; font-size: 8px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .storefront-editor { margin: 24px 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .store-template-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .store-template-option > span { aspect-ratio: 1.8; border-radius: 10px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .mobile-commerce-actions { display: none; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .commerce-tabs { gap: 6px; margin-bottom: 12px; padding: 0 0 14px; overflow-x: auto; border-color: var(--workspace-line); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .commerce-tabs button { min-height: 40px; padding: 9px 16px; border: 1px solid transparent; border-radius: 999px; color: var(--workspace-muted); font-size: 12px; font-weight: 500; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .commerce-tabs button.active { border-color: var(--workspace-line); background: var(--workspace-accent-soft); color: var(--workspace-ink); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row { grid-template-columns: 50px minmax(0, 1fr) minmax(65px, auto) minmax(65px, auto) auto auto; gap: 16px; padding: 18px 0; border-color: var(--workspace-line); font-size: 12px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row > * { min-width: 0; overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row > b { font-weight: 500; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .product-thumb { width: 50px; height: 50px; border-radius: 13px; background: linear-gradient(145deg, #245b61, #4c8e8e); font-size: 14px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .admin-action { gap: 7px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .inline-edit { margin: 6px 0 18px; background: #ffffff4d; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .inline-edit > label { display: inline-flex; align-items: center; min-height: 44px; margin-right: 16px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .upload-zone { padding: 24px; border: 1px dashed #8b97ac80; border-radius: 16px; background: var(--workspace-surface); color: var(--workspace-ink); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .upload-zone p { margin-bottom: 0; font-size: 11px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .upload-zone:focus-within { outline: 2px solid #8798ba; outline-offset: 3px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .upload-preview { display: block; width: 100%; max-height: 180px; margin-top: 14px; border-radius: 12px; object-fit: contain; }
+.workspace-section-page .modal-app { z-index: 180; display: flex; align-items: center; justify-content: center; padding: 24px; overflow-y: auto; background: #1b213b80; backdrop-filter: blur(6px); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .modal-panel { flex: 0 1 620px; width: min(100%, 620px); max-width: 100%; max-height: calc(100dvh - 48px); margin: auto; padding: 28px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid #ffffffa6; border-radius: 26px; background: var(--workspace-sheet); color: var(--workspace-ink); box-shadow: 0 30px 90px #141b3b40; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .modal-title { gap: 16px; margin-bottom: 20px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .modal-title h2 { margin: 0; font-size: 25px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .modal-title button { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 auto; background: var(--workspace-input); color: var(--workspace-ink); font-size: 24px; }
+.workspace-section-page .modal-app[hidden] { display: none !important; }
+.workspace-modal-open { overflow: hidden; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .collection-editor { margin-bottom: 24px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .collection-admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .collection-admin-card > img { display: block; width: 100%; max-height: 200px; margin-bottom: 20px; border-radius: 16px; object-fit: cover; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .collection-admin-card .card-head { flex-wrap: wrap; gap: 8px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .collection-admin-card .card-head > span { font-size: 11px; color: var(--workspace-muted); overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .collection-admin-card .card-head h3 { margin-top: 10px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .collection-admin-card > form + form { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--workspace-line); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .collection-product-picker { display: grid; gap: 10px; margin: 20px 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .collection-product-picker > b { font-size: 12px; font-weight: 500; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .collection-product-picker label { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 9px 12px; border: 1px solid var(--workspace-line); border-radius: 10px; background: #ffffff26; font-size: 12px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .collection-product-picker span { min-width: 0; overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .collection-product-picker small { display: block; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .withdrawal-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); align-items: start; gap: 22px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .withdrawal-balance { min-width: 0; font-size: clamp(24px, 2.6vw, 34px); font-weight: 500; line-height: 1.2; letter-spacing: -.05em; overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .withdrawal-balance small { display: block; margin-top: 7px; font-size: 11px; text-align: right; letter-spacing: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .resolved-account { display: flex; flex-direction: column; gap: 4px; margin: 18px 0; padding: 17px; border: 1px solid #26766830; border-radius: 14px; background: #26766809; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .resolved-account > span { color: var(--workspace-positive); font-size: 10px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .resolved-account > strong { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .activity { gap: 13px; padding: 17px 0; border-color: var(--workspace-line); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .activity > div:last-child { min-width: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .activity p { color: var(--workspace-ink); font-size: 12px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .activity small { display: block; margin-top: 4px; font-size: 10px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .activity-icon { flex: 0 0 auto; background: var(--workspace-accent-soft); color: var(--workspace-accent); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card-dashboard-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: start; gap: 22px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .owned-card-wrap { min-width: 0; padding: 30px 25px; overflow: hidden; border: 1px solid #ffffff26; border-radius: 26px; background: linear-gradient(145deg, #194f56, #2d7073); color: #fff; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .owned-card-wrap p { color: #d7e9e7; font-size: 12px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .owned-card-wrap small { color: #c8dddb; font-size: 11px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .owned-card-wrap .nfc-card { width: 100%; max-width: 350px; margin: 38px auto 42px; padding: 25px; border: 1px solid #ffffff33; border-radius: 22px; background: linear-gradient(130deg, #31353e, #14171e); color: #fff; box-shadow: 0 22px 40px #0a333c40; animation: none; transform: rotate(5deg); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .nfc-card strong { font-size: clamp(20px, 2vw, 28px); font-weight: 500; overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .nfc-card .app-brand { font-size: 17px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .nfc-card .mygee-mark { width: 25px; height: 25px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .nfc-card .tap-rings { right: 22px; bottom: 24px; font-size: 29px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics .card { padding: 18px 12px; border-radius: 18px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics strong { font-size: clamp(17px, 1.8vw, 25px); font-weight: 500; line-height: 1.3; letter-spacing: -.045em; overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics small { font-size: 9px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .copy-field { display: flex; align-items: center; gap: 9px; min-width: 0; margin: 14px 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .copy-field input { flex: 1 1 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .copy-field > span { flex: 0 1 auto; max-width: 50%; color: var(--workspace-muted); font-size: 11px; overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .copy-field > button { flex: 0 0 auto; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card-control { margin-top: 10px; padding: 15px; border-color: var(--workspace-line); border-radius: 14px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card-control > div { min-width: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card-control b { font-size: 12px; font-weight: 500; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .card-control p { font-size: 11px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .settings-layout { grid-template-columns: 170px minmax(0, 1fr); align-items: start; gap: 24px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .settings-nav { display: flex; flex-direction: column; gap: 5px; position: sticky; top: 24px; padding: 7px; border: 1px solid #ffffff80; border-radius: 18px; background: #ffffff30; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .settings-nav a { min-height: 44px; padding: 11px 13px; border-radius: 12px; color: var(--workspace-muted); font-size: 12px; white-space: nowrap; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .settings-nav a.active { background: var(--workspace-accent-soft); color: var(--workspace-accent); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .settings-card { width: 100%; max-width: 900px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .settings-card > [id] { scroll-margin-top: 24px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .account-plan-card .card-head { flex-wrap: wrap; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .account-plan-card h3 { margin-top: 12px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .account-feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .account-feature-grid > span { padding: 9px 11px; border-radius: 10px; background: #ffffff26; color: var(--workspace-muted); font-size: 11px; overflow-wrap: anywhere; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .account-feature-grid .included { color: var(--workspace-positive); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .danger-zone { border-color: #a54e5b33; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .danger-zone h3 { color: var(--workspace-negative); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .publish-review-card { background: linear-gradient(130deg, #ffffff80, #e0e9e85c); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .publish-review-card p b { font-weight: 500; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .workspace-published { max-width: 760px; margin: 24px auto 40px; padding: 48px 32px; border: 1px solid #ffffffbf; border-radius: 30px; background: var(--workspace-surface); text-align: center; }
+.workspace-published > :is(.publish-check, .workspace-published-mark) { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 24px; border-radius: 22px; background: #26766812; color: var(--workspace-positive); font-size: 28px; }
+.workspace-published :is(h1, h2) { margin: 12px 0 16px; font-size: clamp(30px, 4vw, 44px); font-weight: 500; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.workspace-published .url-box { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px; border: 1px solid var(--workspace-line); border-radius: 16px; background: #ffffff33; }
+.workspace-published .url-box span { min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
+.workspace-published .publish-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+.workspace-ai-page { min-width: 0; }
+.workspace-ai-page .workspace-assistant.account-ai-context { max-width: 100%; padding-top: 6px; }
+.workspace-ai-page .workspace-assistant h2 { margin: 12px 0 10px; font-size: clamp(28px, 2.7vw, 40px); letter-spacing: -.055em; }
+.workspace-ai-page .workspace-chat-log { display: block; max-height: min(55svh, 620px); margin-top: 24px; }
+.workspace-ai-page .workspace-chat-log.is-empty { display: none; }
+.workspace-ai-page .workspace-composer { margin-top: 20px; }
+.workspace-ai-page .workspace-chat-log .bubble { max-width: 92%; }
+.workspace-ai-page .ai-config-note { max-width: 760px; margin: 16px auto; padding: 12px 15px; border: 1px solid var(--workspace-line); border-radius: 12px; background: var(--workspace-surface); font-size: 12px; text-align: left; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa { font-size: 13px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa h2 { font-size: clamp(23px, 2.3vw, 30px); font-weight: 500; letter-spacing: -.045em; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa h3 { font-size: 18px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-eyebrow { color: var(--workspace-accent); font-size: 9px; font-weight: 500; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-tabs { gap: 6px; margin-bottom: 24px; padding-bottom: 14px; border-color: var(--workspace-line); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-tabs a { min-height: 42px; padding: 11px 15px; border: 1px solid transparent; border-radius: 13px; font-size: 12px; font-weight: 500; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-tabs a.active { border-color: var(--workspace-line); background: var(--workspace-accent-soft); color: var(--workspace-accent); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa input:not([type="checkbox"]):not([type="hidden"]),
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa textarea,
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa select { border-color: var(--workspace-line); background-color: var(--workspace-input); color: var(--workspace-ink); font-size: 13px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-columns { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-inbox { grid-template-columns: minmax(180px, .38fr) minmax(0, 1fr); min-height: 560px; padding: 0; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-customer-list,
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-thread-head,
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-search,
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-customer,
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-composer { border-color: var(--workspace-line); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-customer.active { box-shadow: inset 3px 0 var(--workspace-accent); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-messages { min-height: 300px; padding: 22px; background: #ffffff26; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-message { border-color: var(--workspace-line); background: var(--workspace-input); font-size: 13px; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-message.outbound { background: var(--workspace-accent-soft); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-message p { color: var(--workspace-ink); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-notice { background: var(--workspace-accent-soft); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-details dd { font-weight: 500; }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa progress { accent-color: var(--workspace-accent); }
+:is(.workspace-page-content, .workspace-section-page > .modal-app) .wa :focus-visible { outline-color: #8798ba; }
+
+html[data-theme="dark"] .workspace-section-page { --workspace-input: #252a37; --workspace-accent: #c3b8e1; --workspace-accent-soft: #8775ab26; --workspace-positive: #8cc8b6; --workspace-negative: #e3a2ad; }
+html[data-theme="dark"] :is(.workspace-page-content, .workspace-section-page > .modal-app) .card { border-color: #ffffff16; background: var(--workspace-surface); color: var(--workspace-ink); }
+html[data-theme="dark"] .workspace-page-header :is(.primary-btn, .primary-btn.purple),
+html[data-theme="dark"] :is(.workspace-page-content, .workspace-section-page > .modal-app) :is(.primary-btn, .primary-btn.purple) { border-color: #e8edf6; background: #e8edf6; color: #232837; }
+html[data-theme="dark"] :is(.workspace-page-content, .workspace-section-page > .modal-app) :is(.link-row, .phone-preview, .settings-nav, .workspace-published, .modal-panel) { border-color: #ffffff16; }
+html[data-theme="dark"] :is(.workspace-page-content, .workspace-section-page > .modal-app) .link-icon { border-color: #ffffff14; }
+html[data-theme="dark"] :is(.workspace-page-content, .workspace-section-page > .modal-app) .table tbody tr:hover { background: #ffffff04; }
+html[data-theme="dark"] :is(.workspace-page-content, .workspace-section-page > .modal-app) .status-pill { border-color: #8cc8b624; background: #8cc8b60d; }
+html[data-theme="dark"] :is(.workspace-page-content, .workspace-section-page > .modal-app) :is(.inline-edit, .store-template-option, .visual-template-option, .settings-nav, .collection-product-picker label, .account-feature-grid > span, .wa-messages) { background: #ffffff04; }
+html[data-theme="dark"] :is(.workspace-page-content, .workspace-section-page > .modal-app) :is(.visual-template-option, .store-template-option):has(input:checked) { background: var(--workspace-accent-soft); }
+html[data-theme="dark"] :is(.workspace-page-content, .workspace-section-page > .modal-app) .owned-card-wrap { background: linear-gradient(145deg, #173f46, #20585c); }
+html[data-theme="dark"] :is(.workspace-page-content, .workspace-section-page > .modal-app) .publish-review-card { background: linear-gradient(130deg, #ffffff06, #8cc8b609); }
+
+@media (max-width: 1150px) {
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .appearance-layout { grid-template-columns: minmax(0, 1fr) minmax(210px, 260px); gap: 20px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .visual-template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .card-dashboard-grid { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 18px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row { grid-template-columns: 46px minmax(0, 1fr) auto auto; gap: 12px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row > :nth-child(4),
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row > :nth-child(5) { grid-column: 2; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row > :nth-child(4) { grid-row: 2; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row > :nth-child(5) { grid-row: 2; justify-self: end; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row > .admin-action { grid-column: 4; grid-row: 1; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row > .product-thumb { grid-row: 1 / 3; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics { grid-template-columns: minmax(0, 1fr); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics .card { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics strong { font-size: 21px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .settings-layout { grid-template-columns: 140px minmax(0, 1fr); gap: 18px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-inbox { grid-template-columns: 200px minmax(0, 1fr); }
+}
+@media (max-width: 950px) {
+    .workspace-page-header { align-items: flex-start; flex-wrap: wrap; gap: 16px; }
+    .workspace-page-actions { justify-content: flex-start; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .appearance-layout { grid-template-columns: minmax(0, 1fr); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .appearance-layout > div:last-child { padding: 12px 0; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .phone-preview { position: relative; top: 0; max-width: 300px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .visual-template-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .card-dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .owned-card-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px 28px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .owned-card-wrap .nfc-card { grid-column: 1; grid-row: 1 / 5; margin: 20px auto; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .owned-card-wrap .card-state { grid-column: 2; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .owned-card-wrap p,
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .owned-card-wrap > small { grid-column: 2; margin: 0; overflow-wrap: anywhere; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics .card { display: block; text-align: center; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .store-template-option > span { aspect-ratio: 1.4; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .collection-admin-grid { grid-template-columns: minmax(0, 1fr); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-columns,
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-inbox { grid-template-columns: minmax(0, 1fr); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-customer-list { border-right: 0; border-bottom: 1px solid var(--workspace-line); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-customers { max-height: 220px; overflow-y: auto; }
+}
+@media (max-width: 760px) {
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .withdrawal-grid { grid-template-columns: minmax(0, 1fr); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .settings-layout { grid-template-columns: minmax(0, 1fr); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .settings-nav { position: static; flex-direction: row; gap: 4px; max-width: 100%; overflow-x: auto; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .settings-nav a { flex: 1 0 auto; text-align: center; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-toggle-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+    .workspace-page-header { margin-bottom: 24px; padding: 12px 0 22px; }
+    .workspace-page-header h1 { font-size: 29px; }
+    .workspace-page-actions { width: 100%; gap: 8px; }
+    .workspace-page-header :is(.primary-btn, .secondary-btn, .ghost-btn) { padding-inline: 13px; font-size: 11px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .page-heading { flex-direction: column; gap: 18px; margin-bottom: 22px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .page-heading h2 { font-size: 24px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .page-heading p { font-size: 12px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .card { padding: 20px; border-radius: 22px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .card-head { flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .card-head > a { max-width: 100%; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .card-head form { width: 100%; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .admin-search { width: 100%; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .form-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .form-field { margin: 14px 0; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .form-field :is(input, select, textarea),
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .admin-search,
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .copy-field input,
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .link-copy > input { font-size: 16px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) input[type="file"] { font-size: 11px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .metric-grid { gap: 10px; margin-bottom: 20px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .card.metric { padding: 17px; border-radius: 18px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .metric strong { margin-top: 13px; font-size: 27px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .metric b { font-size: 10px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .metric .up { display: block; margin-top: 7px; font-size: 9px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .table :is(th, td) { padding-block: 14px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .link-row { grid-template-columns: 30px minmax(0, 1fr) 40px; gap: 10px; padding: 16px; border-radius: 20px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .link-row > .drag { display: none; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .link-icon { width: 30px; height: 34px; border-radius: 10px; font-size: 15px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .link-copy > .form-row { gap: 12px; margin-bottom: 8px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .link-copy > label { width: 100%; min-height: 36px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .link-copy > input { max-width: calc(100% - 74px); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .link-copy > .ghost-btn { min-height: 44px; padding: 10px 14px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .row-actions { margin-top: 0; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .icon-btn { width: 40px; min-height: 44px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .visual-template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .visual-template-option b { font-size: 10px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .store-template-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .store-template-option { display: grid; grid-template-columns: minmax(80px, .65fr) minmax(0, 1fr); column-gap: 14px; align-items: center; padding: 9px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .store-template-option > span { grid-column: 1; grid-row: 1 / 3; aspect-ratio: 1.4; width: 100%; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .store-template-option > b { grid-column: 2; align-self: end; padding: 0; font-size: 12px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .store-template-option > small { grid-column: 2; align-self: start; padding: 0; font-size: 10px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .storefront-editor .card-head .ghost-btn { width: auto; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 10px; padding: 17px 0; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row > .product-thumb { grid-row: 1 / 4; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row > :nth-child(2) { grid-column: 2; grid-row: 1; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row > :nth-child(3) { display: block; grid-column: 2; grid-row: 2; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row > :nth-child(4) { display: block; grid-column: 2; grid-row: 3; font-size: 10px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row > :nth-child(5) { display: inline-flex; grid-column: 3; grid-row: 2; justify-self: end; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row > .admin-action { grid-column: 3; grid-row: 1; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .admin-action .icon-btn { width: 34px; }
+    .workspace-section-page .modal-app { padding: 12px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .modal-panel { max-height: calc(100dvh - 24px); padding: 22px 18px; border-radius: 22px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .modal-title h2 { font-size: 23px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .withdrawal-balance { width: 100%; padding: 18px; border: 1px solid #ffffffb3; border-radius: 18px; background: var(--workspace-surface); font-size: 29px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .withdrawal-balance small { margin-top: 5px; text-align: left; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .owned-card-wrap { display: block; padding: 25px 22px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .owned-card-wrap .nfc-card { max-width: 290px; margin: 36px auto; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .owned-card-wrap p { margin-bottom: 7px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics { gap: 8px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics .card { padding: 15px 9px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics strong { font-size: 17px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics small { font-size: 8px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .copy-field { flex-wrap: wrap; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .copy-field > button { width: 100%; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .copy-field input { flex-basis: 50%; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .card-control { align-items: flex-start; padding: 13px; gap: 10px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .account-feature-grid { grid-template-columns: minmax(0, 1fr); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .empty-state { padding: 36px 20px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .workspace-published { margin-block: 8px 24px; padding: 32px 20px; border-radius: 24px; }
+    .workspace-published .url-box { align-items: stretch; flex-direction: column; margin-block: 24px; }
+    .workspace-published .publish-actions { flex-direction: column; }
+    .workspace-ai-page .workspace-assistant.account-ai-context { padding-top: 0; }
+    .workspace-ai-page .workspace-chat-log { max-height: 54svh; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa .form-row { grid-template-columns: minmax(0, 1fr); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa input:not([type="checkbox"]):not([type="hidden"]),
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa textarea,
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa select { font-size: 16px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-inbox { padding: 0; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-messages { padding: 16px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-card-head,
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-thread-head,
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-list-row { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-details > div { gap: 12px; font-size: 12px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-details dt,
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-details dd { min-width: 0; overflow-wrap: anywhere; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-composer small { max-width: 100%; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .wa-composer .wa-actions { align-items: flex-start; }
+}
+@media (max-width: 380px) {
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .card { padding: 17px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .card.metric { padding: 15px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .metric strong { font-size: 24px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .link-row { grid-template-columns: minmax(0, 1fr) 40px; padding: 15px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .link-row > .link-icon { display: none; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .link-copy { gap: 8px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-thumb { width: 40px; height: 44px; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .product-admin-row .admin-action { flex-direction: column; }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics { grid-template-columns: minmax(0, 1fr); }
+    :is(.workspace-page-content, .workspace-section-page > .modal-app) .tap-metrics .card { display: flex; align-items: center; justify-content: space-between; text-align: left; }
+}
