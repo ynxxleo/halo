@@ -150,6 +150,17 @@ class OnboardingPlansTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_onboarding_excludes_plans_that_cannot_publish_the_required_link_page(): void
+    {
+        $user = $this->user();
+        $plan = Plan::create(['name'=>'API only plan','slug'=>'api-only','price'=>9000,'features'=>['whatsapp_ai'=>true],'is_active'=>true]);
+        $this->actingAs($user)->get(route('onboarding.plans'))->assertOk()->assertDontSee('API only plan')->assertSee('Free');
+        $this->post(route('plans.upgrade',$plan),['onboarding'=>1])->assertSessionHasErrors('plan');
+        $this->assertDatabaseCount('plan_subscriptions',0);
+        $this->assertNull($user->fresh()->plan_selected_at);
+        Http::assertNothingSent();
+    }
+
     public function test_manual_gateway_never_activates_paid_plan(): void
     {
         config(['services.payments.driver' => 'manual']);

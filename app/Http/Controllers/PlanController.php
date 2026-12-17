@@ -23,6 +23,10 @@ class PlanController extends Controller
         $user = $request->user();
         $onboarding = $request->boolean('onboarding') && $user->onboarding_completed_at === null;
 
+        if ($onboarding && !$plan->hasFeature('link_pages')) {
+            return back()->withErrors(['plan' => 'Choose a plan with link-in-bio publishing to set up your page.']);
+        }
+
         if ($user->plan_id === $plan->id) {
             if ($onboarding) {
                 // A preassigned paid plan still needs an active, verified subscription.

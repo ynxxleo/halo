@@ -30,7 +30,7 @@ class OnboardingController extends Controller
 
     public function plans(Request $request): View
     {
-        return view('pages.onboarding-plans', ['plans' => Plan::where('is_active', true)->orderBy('sort_order')->orderBy('price')->get()]);
+        return view('pages.onboarding-plans', ['plans' => Plan::where('is_active', true)->orderBy('sort_order')->orderBy('price')->get()->filter(fn (Plan $plan) => $plan->hasFeature('link_pages'))->values()]);
     }
 
     public function show(Request $request): View|RedirectResponse
