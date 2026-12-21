@@ -46,8 +46,16 @@ class AccountController extends Controller
     {
         $request->validate(['password' => ['required', 'current_password']]);
         $user = $request->user();
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($user) {
+                $locked = $user->newQuery()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+                app(\App\Services\RecurringPlanBilling::class)->cancelForAccountDeletion($locked);
+                $locked->delete();
+            });
+        }
+        catch (\Illuminate\Validation\ValidationException $error) { throw $error; }
+        catch (\Throwable $error) { report($error); return back()->withErrors(['billing'=>'We could not stop automatic billing with Paystack, so your account is still open. Please try again or contact support.']); }
         Auth::logout();
-        $user->delete();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
         return redirect()->route('home')->with('status', 'Account deleted.');

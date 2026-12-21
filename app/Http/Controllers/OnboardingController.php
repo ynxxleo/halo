@@ -6,8 +6,10 @@ use App\Models\Link;
 use App\Models\Plan;
 use App\Models\Product;
 use App\Services\BookingServiceManager;
+use App\Support\SocialProfiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use App\Models\OnboardingMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -47,7 +49,9 @@ class OnboardingController extends Controller
         if ($redirect = $this->requirePlan($request)) return $redirect;
         abort_unless($request->user()->hasPlanFeature('link_pages'), 403);
         $profile = $request->user()->profile;
-        $data = $request->validate([
+        $input = $request->all();
+        if (is_array($input['socials'] ?? null)) $input['socials'] = SocialProfiles::normalize($input['socials']);
+        $data = Validator::make($input, [
             'display_name' => ['required', 'string', 'max:120'], 'bio' => ['required', 'string', 'max:1000'],
             'slug' => ['required', 'alpha_dash:ascii', 'max:100', Rule::unique('profiles', 'slug')->ignore($profile->id)],
             'phone' => ['nullable', 'string', 'max:32', 'regex:/^\+?[0-9()\-\s]{7,32}$/'],
@@ -59,7 +63,7 @@ class OnboardingController extends Controller
             'links.*.url' => ['nullable', 'required_with:links.*.title', 'url:http,https', 'max:2048'],
             'socials' => ['nullable', 'array:instagram,x,tiktok,linkedin,youtube,facebook'],
             'socials.*' => ['nullable', 'url:http,https', 'max:2048'],
-        ]);
+        ], ['socials.*.url' => 'Enter a social username or a full http:// or https:// profile link.'])->validate();
         if ($data['theme'] !== 'editorial-aura') abort_unless($request->user()->hasPlanFeature('premium_templates'), 403);
         $avatar = $request->hasFile('avatar') ? $request->file('avatar')->store('avatars', 'public') : null;
         $oldAvatar = $profile->avatar_path;
@@ -68,7 +72,7 @@ class OnboardingController extends Controller
                 $attributes = [
                     'display_name' => $data['display_name'], 'bio' => $data['bio'], 'slug' => $data['slug'],
                     'phone' => filled($data['phone'] ?? null) ? preg_replace('/[^0-9+]/', '', $data['phone']) : null,
-                    'theme' => $data['theme'], 'socials' => collect($data['socials'] ?? [])->filter()->all(),
+                    'theme' => $data['theme'], 'socials' => collect(array_replace((array) ($profile->socials ?? []), $data['socials'] ?? []))->filter()->all(),
                 ];
                 if ($avatar) $attributes['avatar_path'] = $avatar;
                 $profile->update($attributes);
@@ -86,7 +90,7 @@ class OnboardingController extends Controller
             throw $error;
         }
         if ($avatar && $oldAvatar) Storage::disk('public')->delete($oldAvatar);
-        return redirect()->route('onboarding.business')->with('status', 'Your link page is saved.');
+        return redirect()->route($request->user()->onboarding_completed_at ? 'links' : 'onboarding.business')->with('status', 'Your link page is saved.');
     }
 
     public function business(Request $request): View|RedirectResponse

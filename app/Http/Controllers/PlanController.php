@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Plan;
 use App\Services\PaystackService;
+use App\Services\RecurringPlanBilling;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PlanController extends Controller
@@ -19,19 +22,34 @@ class PlanController extends Controller
     public function upgrade(Request $request, Plan $plan, PaystackService $paystack): RedirectResponse
     {
         abort_unless($plan->is_active, 404);
-        $request->validate(['onboarding' => ['nullable', 'boolean']]);
+        $request->validate(['onboarding' => ['nullable', 'boolean'], 'billing_interval' => ['nullable', Rule::in(['month', 'year', 'forever'])]]);
         $user = $request->user();
         $onboarding = $request->boolean('onboarding') && $user->onboarding_completed_at === null;
+        $interval = $request->input('billing_interval') ?: $plan->defaultBillingInterval();
+        if (!$plan->supportsBillingInterval($interval)) {
+            throw ValidationException::withMessages(['billing_interval' => 'Choose a billing interval available for this plan.']);
+        }
+        // Older forms omitted an interval and retain their one-time payment contract.
+        // Automatic renewal requires an explicit interval and fresh consent.
+        $recurring = $plan->price > 0 && $request->filled('billing_interval') && in_array($interval, ['month', 'year'], true);
+        if ($recurring) $request->validate(['recurring_consent' => ['required', 'accepted']]);
 
         if ($onboarding && !$plan->hasFeature('link_pages')) {
             return back()->withErrors(['plan' => 'Choose a plan with link-in-bio publishing to set up your page.']);
         }
 
         if ($user->plan_id === $plan->id) {
+            $active = $user->planSubscriptions()->where('plan_id', $plan->id)->where('status', 'active')
+                ->where('starts_at', '<=', now())->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))->latest('id')->first();
+            $changedTerms = $request->filled('billing_interval') && $active &&
+                (data_get($active->metadata, 'billing_interval', $plan->billing_interval) !== $interval || (bool) data_get($active->metadata, 'recurring', false) !== $recurring);
+            if ($plan->price > 0 && (!$active || $changedTerms)) {
+                return $this->checkout($request, $plan, $paystack, $onboarding, $interval, $recurring);
+            }
             if ($onboarding) {
                 // A preassigned paid plan still needs an active, verified subscription.
                 if ($plan->price > 0 && ! $user->planSubscriptions()->where('plan_id', $plan->id)->where('status', 'active')->where('metadata->payment_driver', 'paystack')->whereNotNull('metadata->paystack_id')->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))->exists()) {
-                    return $this->checkout($request, $plan, $paystack, true);
+                    return $this->checkout($request, $plan, $paystack, true, $interval, $recurring);
                 }
                 $user->forceFill(['plan_selected_at' => now()])->save();
                 return redirect()->route('onboarding');
@@ -40,10 +58,13 @@ class PlanController extends Controller
         }
 
         if ($plan->price > 0) {
-            return $this->checkout($request, $plan, $paystack, $onboarding);
+            return $this->checkout($request, $plan, $paystack, $onboarding, $interval, $recurring);
         }
 
         DB::transaction(function () use ($user, $plan, $onboarding) {
+            abort_unless(Plan::whereKey($plan->id)->lockForUpdate()->firstOrFail()->is_active, 404);
+            $user->newQuery()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            app(RecurringPlanBilling::class)->assertCanChange($user);
             $user->planSubscriptions()->where('status', 'active')->update(['status' => 'cancelled', 'cancelled_at' => now(), 'ends_at' => now()]);
             $user->planSubscriptions()->create([
                 'plan_id' => $plan->id, 'status' => 'active', 'amount' => 0, 'currency' => 'NGN',
@@ -59,25 +80,32 @@ class PlanController extends Controller
         return redirect()->route($onboarding ? 'onboarding' : 'settings')->with('status', 'Your account is now on the '.$plan->name.' plan.');
     }
 
-    private function checkout(Request $request, Plan $plan, PaystackService $paystack, bool $onboarding): RedirectResponse
+    private function checkout(Request $request, Plan $plan, PaystackService $paystack, bool $onboarding, string $interval, bool $recurring): RedirectResponse
     {
         // An unconfigured/manual gateway must never grant paid access.
         if (config('services.payments.driver') !== 'paystack' || blank(config('services.paystack.secret_key'))) {
             return back()->withErrors(['payment' => 'Paid checkout is not available right now. You can continue with the free link-in-bio plan and upgrade later.']);
         }
         $user = $request->user();
-        [$subscription, $created] = DB::transaction(function () use ($user, $plan, $onboarding) {
+        $amount = $plan->priceForInterval($interval);
+        [$subscription, $created] = DB::transaction(function () use ($user, $plan, $onboarding, $interval, $recurring, $amount) {
+            abort_unless(Plan::whereKey($plan->id)->lockForUpdate()->firstOrFail()->is_active, 404);
             // Serialize this account's checkout creation so double clicks share one payment.
             $user->newQuery()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $pending = $user->planSubscriptions()->where('plan_id', $plan->id)->where('status', 'pending')
-                ->where('amount', $plan->price)->where('created_at', '>=', now()->subMinutes(15))
-                ->where('metadata->payment_driver', 'paystack')->where('metadata->billing_interval', $plan->billing_interval)
+                ->where('amount', $amount)->where('created_at', '>=', now()->subMinutes(15))
+                ->where('metadata->payment_driver', 'paystack')->where('metadata->billing_interval', $interval)
+                ->where(function ($query) use ($recurring) {
+                    if ($recurring) $query->where('metadata->recurring', true);
+                    else $query->whereNull('metadata->recurring')->orWhere('metadata->recurring', false);
+                })
                 ->where('metadata->onboarding', $onboarding)->latest('id')->first();
+            app(RecurringPlanBilling::class)->assertCanChange($user, $pending?->id);
             if ($pending) return [$pending, false];
             return [$user->planSubscriptions()->create([
-                'plan_id' => $plan->id, 'status' => 'pending', 'amount' => $plan->price, 'currency' => 'NGN',
+                'plan_id' => $plan->id, 'status' => 'pending', 'amount' => $amount, 'currency' => 'NGN',
                 'payment_reference' => 'halo-plan-'.str()->lower(str()->random(24)), 'starts_at' => now(),
-                'metadata' => ['payment_driver' => 'paystack', 'onboarding' => $onboarding, 'billing_interval' => $plan->billing_interval],
+                'metadata' => ['payment_driver' => 'paystack', 'onboarding' => $onboarding, 'billing_interval' => $interval, 'recurring' => $recurring],
             ]), true];
         });
         if (! $created) {
@@ -85,9 +113,12 @@ class PlanController extends Controller
             return filled($url) ? redirect()->away($url) : back()->withErrors(['payment' => 'Your checkout is being prepared. Please try again shortly.']);
         }
         try {
-            $payment = $paystack->initialize($user->email, $plan->price, $subscription->payment_reference, route('paystack.callback'), [
-                'type' => 'plan', 'subscription_id' => $subscription->id, 'user_id' => $user->id, 'onboarding' => $onboarding,
-            ]);
+            $payment = $recurring
+                ? app(RecurringPlanBilling::class)->initialize($user, $plan, $subscription, $interval)
+                : $paystack->initialize($user->email, $subscription->amount, $subscription->payment_reference, route('paystack.callback'), [
+                    'type' => 'plan', 'subscription_id' => $subscription->id, 'user_id' => $user->id,
+                    'onboarding' => $onboarding, 'billing_interval' => $interval, 'recurring' => false,
+                ]);
             $subscription->update(['metadata' => array_merge($subscription->metadata ?? [], ['authorization_url' => $payment['authorization_url']])]);
             return redirect()->away($payment['authorization_url']);
         } catch (\Throwable $exception) {

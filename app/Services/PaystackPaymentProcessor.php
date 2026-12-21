@@ -20,11 +20,18 @@ class PaystackPaymentProcessor{
    $user=$subscription->user()->lockForUpdate()->firstOrFail();
    $user->planSubscriptions()->where('id','!=',$subscription->id)->where('status','active')->update(['status'=>'cancelled','cancelled_at'=>now(),'ends_at'=>now()]);
    $interval=data_get($subscription->metadata,'billing_interval',$subscription->plan->billing_interval);
-   $ends=match($interval){'month'=>now()->addMonth(),'year'=>now()->addYear(),default=>null};
-   $subscription->update(['status'=>'active','starts_at'=>now(),'ends_at'=>$ends,'metadata'=>array_merge($subscription->metadata??[],['paystack_id'=>data_get($data,'id'),'paid_at'=>data_get($data,'paid_at')])]);
+   $starts=now();
+   if(data_get($subscription->metadata,'recurring')){
+    if(!is_string(data_get($data,'paid_at'))||blank($data['paid_at']))throw new RuntimeException('The recurring payment date was not returned.');
+    $starts=\Carbon\Carbon::parse($data['paid_at']);
+    if($starts->gt(now()->addMinutes(5))||$starts->lt($subscription->created_at->copy()->subMinutes(5)))throw new RuntimeException('The recurring payment date does not match this checkout.');
+   }
+   $ends=match($interval){'month'=>$starts->copy()->addMonthNoOverflow(),'year'=>$starts->copy()->addYearNoOverflow(),default=>null};
+   $subscription->update(['status'=>'active','starts_at'=>$starts,'ends_at'=>$ends,'metadata'=>array_merge($subscription->metadata??[],['paystack_id'=>data_get($data,'id'),'paid_at'=>data_get($data,'paid_at')])]);
    $attributes=['plan_id'=>$subscription->plan_id,'plan'=>$subscription->plan->slug];
    if(data_get($subscription->metadata,'onboarding')&&$user->onboarding_completed_at===null)$attributes['plan_selected_at']=now();
    $user->forceFill($attributes)->save();
+   app(RecurringPlanBilling::class)->attachInitialPayment($subscription,$data);
   });
  }
  public function transfer(string $event,array $data):void{$withdrawal=Withdrawal::where('reference',data_get($data,'reference'))->first();if(!$withdrawal)return;$status=match($event){'transfer.success'=>'success','transfer.failed'=>'failed','transfer.reversed'=>'reversed',default=>$withdrawal->status};$withdrawal->update(['status'=>$status,'transfer_code'=>data_get($data,'transfer_code',$withdrawal->transfer_code),'failure_reason'=>data_get($data,'reason'),'paid_at'=>$status==='success'?now():$withdrawal->paid_at,'metadata'=>array_merge($withdrawal->metadata??[],['paystack_event'=>$event])]);}

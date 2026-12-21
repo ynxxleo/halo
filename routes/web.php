@@ -83,6 +83,9 @@ Route::middleware('guest')->group(function(){
 Route::middleware('auth')->group(function(){
     Route::post('/logout',[AuthenticatedSessionController::class,'destroy'])->name('logout');
     Route::post('/plans/{plan}/upgrade',[PlanController::class,'upgrade'])->name('plans.upgrade');
+    Route::get('/billing',[\App\Http\Controllers\SubscriptionController::class,'index'])->name('billing');
+    Route::post('/billing/{subscription}/cancel',[\App\Http\Controllers\SubscriptionController::class,'cancel'])->middleware('throttle:6,1')->name('billing.cancel');
+    Route::post('/billing/{subscription}/manage',[\App\Http\Controllers\SubscriptionController::class,'manage'])->middleware('throttle:6,1')->name('billing.manage');
     Route::get('/dashboard',DashboardController::class)->name('dashboard');
     Route::get('/onboarding/plans',[OnboardingController::class,'plans'])->name('onboarding.plans');
     Route::get('/onboarding/business',[OnboardingController::class,'business'])->name('onboarding.business');

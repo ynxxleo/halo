@@ -15,6 +15,48 @@
     const output = document.querySelector(`[data-preview-link="${input.dataset.previewLinkInput}"]`);
     if (output) { output.hidden = !input.value.trim(); output.querySelector('b').textContent = input.value; }
   }));
+  const socials = document.querySelector('[data-social-fields]');
+  if (socials) {
+    const hosts = new Set(JSON.parse(socials.dataset.socialHosts || '[]'));
+    const normalize = input => {
+      const value = input.value.trim(), platform = input.dataset.socialPlatform;
+      if (!value) return '';
+      let url = value;
+      if (!/^https?:\/\//i.test(value)) {
+        const bare = value.startsWith('//') ? value.slice(2) : value;
+        const host = bare.split(/[/?#]/,1)[0].toLowerCase().replace(/^(www|m|mobile)\./,'');
+        if (hosts.has(host)) url = 'https://' + bare;
+        else if ((platform === 'linkedin' && /^(in|company|school|showcase)\/[\p{L}\p{N}._-]+\/?$/u.test(value)) || (platform === 'youtube' && /^(channel|c|user)\/[\p{L}\p{N}._-]+\/?$/u.test(value))) url = 'https://www.' + platform + '.com/' + value;
+        else {
+          const handle = value.startsWith('@') ? value.slice(1) : value;
+          if (!/^[\p{L}\p{N}_][\p{L}\p{N}._-]*$/u.test(handle)) return '';
+          url = input.dataset.socialPrefix + encodeURIComponent(handle);
+        }
+      }
+      try {
+        const parsed = new URL(url);
+        return ['http:','https:'].includes(parsed.protocol) && parsed.hostname && !/\s/.test(url) && url.length <= 2048 ? url : '';
+      } catch { return ''; }
+    };
+    socials.querySelectorAll('[data-social-platform]').forEach(input => {
+      const hint = input.closest('.onboarding-field').querySelector('[data-social-hint]');
+      const example = hint.textContent;
+      const update = () => {
+        const url = normalize(input), invalid = !!input.value.trim() && !url;
+        input.setCustomValidity(invalid ? 'Enter a username or a complete http:// or https:// profile link.' : '');
+        if (invalid) input.setAttribute('aria-invalid','true'); else input.removeAttribute('aria-invalid');
+        hint.textContent = url || example;
+        const output = document.querySelector(`[data-preview-social="${input.dataset.socialPlatform}"]`);
+        if (output) {
+          output.hidden = !url;
+          if (url) output.href = url; else output.removeAttribute('href');
+          const group = output.closest('[data-preview-socials]');
+          group.hidden = !group.querySelector('[data-preview-social]:not([hidden])');
+        }
+      };
+      input.addEventListener('input',update); update();
+    });
+  }
   const objectUrls = new Map();
   document.querySelectorAll('[data-preview-file]').forEach(input => input.addEventListener('change', () => {
     const file = input.files?.[0], key = input.dataset.previewFile;

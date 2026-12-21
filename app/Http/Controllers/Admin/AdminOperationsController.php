@@ -10,9 +10,11 @@ use App\Models\Product;
 use App\Models\SupportTicket;
 use App\Models\User;
 use App\Models\Plan;
+use App\Services\RecurringPlanBilling;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 
 class AdminOperationsController extends Controller
 {
@@ -24,11 +26,21 @@ class AdminOperationsController extends Controller
         $this->audit($request,'user.created',$user,[],$user->only(['name','email','role','plan']));return back()->with('status','User created.');
     }
     public function user(Request $request,User $user):RedirectResponse{
-        $old=$user->only(['role','plan','plan_id','is_active']);
         $data=$request->validate(['role'=>['sometimes','in:user,admin,super_admin'],'plan'=>['sometimes','exists:plans,slug'],'is_active'=>['sometimes','boolean']]);
-        if(isset($data['plan']))$data['plan_id']=Plan::where('slug',$data['plan'])->value('id');
-        $user->update($data);
-        $this->audit($request,'user.updated',$user,$old,$user->only(array_keys($old)));return back()->with('status','User updated.');
+        DB::transaction(function () use ($request,$user,$data) {
+            $locked=User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $planChanged=false;
+            if(isset($data['plan'])){
+                $data['plan_id']=Plan::where('slug',$data['plan'])->firstOrFail()->id;
+                $planChanged=(int)$data['plan_id']!==(int)$locked->plan_id;
+            }
+            $deactivating=$locked->is_active&&array_key_exists('is_active',$data)&&!$data['is_active'];
+            if($planChanged||$deactivating)app(RecurringPlanBilling::class)->assertCanChange($locked);
+            $old=$locked->only(['role','plan','plan_id','is_active']);
+            $locked->update($data);
+            $this->audit($request,'user.updated',$locked,$old,$locked->only(array_keys($old)));
+        });
+        return back()->with('status','User updated.');
     }
     public function product(Request $request,Product $product):RedirectResponse{
         $old=$product->only(['status','is_active']);
@@ -53,7 +65,21 @@ class AdminOperationsController extends Controller
         $old=$ticket->only(['priority','status','assigned_to']);$ticket->update($request->validate(['priority'=>['sometimes','in:low,normal,high,urgent'],'status'=>['sometimes','in:open,in_progress,resolved,closed'],'assigned_to'=>['nullable','exists:users,id']]));
         $this->audit($request,'support.updated',$ticket,$old,$ticket->only(array_keys($old)));return back()->with('status','Support case updated.');
     }
-    public function deleteUser(Request $request,User $user):RedirectResponse{abort_if($request->user()->is($user),422,'You cannot delete your own account.');$old=$user->only(['name','email','role']);$this->audit($request,'user.deleted',$user,$old,[]);$user->delete();return back()->with('status','User deleted.');}
+    public function deleteUser(Request $request,User $user):RedirectResponse
+    {
+        abort_if($request->user()->is($user),422,'You cannot delete your own account.');
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($request,$user) {
+                $locked = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+                app(\App\Services\RecurringPlanBilling::class)->cancelForAccountDeletion($locked);
+                $old = $locked->only(['name','email','role']);
+                $this->audit($request,'user.deleted',$locked,$old,[]);
+                $locked->delete();
+            });
+        } catch (\Illuminate\Validation\ValidationException $error) { throw $error; }
+        catch (\Throwable $error) { report($error); return back()->withErrors(['billing'=>'Paystack billing could not be stopped, so this account has not been deleted. Try again or contact support.']); }
+        return back()->with('status','User deleted.');
+    }
     public function deleteProduct(Request $request,Product $product):RedirectResponse{$old=$product->only(['name','status']);$this->audit($request,'product.deleted',$product,$old,[]);$product->delete();return back()->with('status','Product archived.');}
     public function deleteTicket(Request $request,SupportTicket $ticket):RedirectResponse{$old=$ticket->only(['number','subject']);$this->audit($request,'support.deleted',$ticket,$old,[]);$ticket->delete();return back()->with('status','Support case deleted.');}
     private function audit(Request $request,string $action,$model,array $old,array $new):void{AuditLog::create(['user_id'=>$request->user()->id,'action'=>$action,'auditable_type'=>$model::class,'auditable_id'=>$model->getKey(),'ip_address'=>$request->ip(),'user_agent'=>$request->userAgent(),'old_values'=>$old,'new_values'=>$new,'created_at'=>now()]);}

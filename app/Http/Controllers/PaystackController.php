@@ -31,6 +31,7 @@ class PaystackController extends Controller{
   return is_string($reference)&&preg_match('/\A[A-Za-z0-9._=-]{1,255}\z/',$reference)?$reference:null;
  }
  public function webhook(Request $request,PaystackService $paystack,PaystackPaymentProcessor $processor):Response{if(!$paystack->validSignature($request->getContent(),$request->header('x-paystack-signature')))abort(401);$event=$request->input('event');$data=(array)$request->input('data',[]);try{
+ if(app(\App\Services\RecurringPlanBilling::class)->processEvent((string)$event,$data))return response('OK');
  if($event==='charge.success'){
   if(str_starts_with((string)data_get($data,'reference'),'halo_usage_')&&($purchase=\App\Models\SalesAssistant\UsagePurchase::where('reference',data_get($data,'reference'))->first())){
    app(\App\Services\SalesAssistant\UsagePurchases::class)->requestVerification($purchase);return response('OK');
