@@ -30,6 +30,43 @@ class User extends Authenticatable
     public function withdrawals() { return $this->hasMany(Withdrawal::class); }
     public function bookingServices() { return $this->hasMany(BookingService::class); }
     public function bookings() { return $this->hasMany(Booking::class); }
+    public function onboardingPlanRecord() { return $this->belongsTo(Plan::class, 'onboarding_plan_id'); }
+    public function onboardingSelectedPlan(): ?Plan
+    {
+        return !$this->onboarding_completed_at && $this->onboarding_plan_id ? $this->onboardingPlanRecord : $this->planRecord;
+    }
+    public function onboardingBillingInterval(): string
+    {
+        if (!$this->onboarding_completed_at && $this->onboarding_billing_interval) return $this->onboarding_billing_interval;
+        $paid = $this->planSubscriptions()->where('plan_id', $this->plan_id)->where('status', 'active')->latest('id')->first();
+        return data_get($paid?->metadata, 'billing_interval') ?: ($this->onboardingSelectedPlan()?->defaultBillingInterval() ?? 'forever');
+    }
+    // Draft preparation only. Public pages and paid tools continue to use hasPlanFeature.
+    public function onboardingHasFeature(string $feature): bool
+    {
+        if ($this->onboarding_completed_at) return $this->hasPlanFeature($feature);
+        $plan = $this->onboardingSelectedPlan();
+        return $plan && $plan->is_active && $plan->hasFeature($feature);
+    }
+    public function onboardingNeedsPayment(): bool
+    {
+        if ($this->onboarding_completed_at) return false;
+        $plan = $this->onboardingSelectedPlan();
+        if (!$plan || $plan->price === 0) return false;
+        if ($this->plan_id !== $plan->id) return true;
+        $interval = $this->onboardingBillingInterval();
+        return !$this->planSubscriptions()->where('plan_id', $plan->id)->where('status', 'active')
+            ->where('metadata->payment_driver', 'paystack')->whereNotNull('metadata->paystack_id')
+            ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+            ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+            ->get()->contains(fn ($subscription) => data_get($subscription->metadata, 'billing_interval', $plan->billing_interval) === $interval);
+    }
+    public function onboardingPendingCheckout(): ?PlanSubscription
+    {
+        return $this->planSubscriptions()->where('plan_id', $this->onboardingSelectedPlan()?->id)
+            ->where('status', 'pending')->where('metadata->onboarding', true)
+            ->where('metadata->billing_interval', $this->onboardingBillingInterval())->latest('id')->first();
+    }
     public function hasPlanFeature(string $feature): bool
     {
         $plan = $this->planRecord;
@@ -50,8 +87,12 @@ class User extends Authenticatable
     {
         if ($this->isAdmin() || $this->onboarding_completed_at) return 'dashboard';
         if (!$this->plan_selected_at) return 'onboarding.plans';
+        $selected = $this->onboardingSelectedPlan();
+        if (!$selected || !$selected->is_active || !$selected->hasFeature('link_pages') || !$selected->supportsBillingInterval($this->onboardingBillingInterval())) return 'onboarding.plans';
         if (!$this->profile_setup_at) return 'onboarding';
         if (!$this->onboarding_business_mode) return 'onboarding.business';
+        if ($this->onboarding_business_mode === 'store' && !$this->onboardingHasFeature('commerce')) return 'onboarding.business';
+        if ($this->onboarding_business_mode === 'bookings' && !$this->onboardingHasFeature('bookings')) return 'onboarding.business';
         if ($this->onboarding_business_mode === 'store' && !$this->onboarding_product_id) return 'onboarding.store';
         if ($this->onboarding_business_mode === 'bookings' && !$this->onboarding_booking_service_id) return 'onboarding.booking';
         return 'review';

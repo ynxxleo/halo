@@ -16,6 +16,12 @@ class GuidedOnboardingTest extends TestCase
         $record=Plan::where('slug',$plan)->firstOrFail();
         $user=User::factory()->create(array_merge(['plan_id'=>$record->id,'plan'=>$plan,'plan_selected_at'=>null,'profile_setup_at'=>null,'onboarding_completed_at'=>null,'onboarding_business_mode'=>null],$state));
         Profile::create(['user_id'=>$user->id,'display_name'=>$user->name,'slug'=>'guided-'.$user->id]);
+        if($record->price>0&&($state['plan_selected_at']??null)){
+            // These fixtures represent legacy onboarding accounts that paid before building a draft.
+            $user->planSubscriptions()->create(['plan_id'=>$record->id,'status'=>'active','amount'=>$record->price,'currency'=>'NGN',
+                'payment_reference'=>'legacy-guided-'.$user->id,'starts_at'=>now()->subDay(),'ends_at'=>now()->addMonthNoOverflow(),
+                'metadata'=>['payment_driver'=>'paystack','paystack_id'=>70000+$user->id,'billing_interval'=>'month','recurring'=>false]]);
+        }
         return $user;
     }
     private function profileData(User $user,array $extra=[]):array {return array_replace(['display_name'=>'Ada Studio','bio'=>'Thoughtful designs and new possibilities.','slug'=>$user->profile->slug,'theme'=>'editorial-aura','phone'=>'+2348012345678','links'=>[['title'=>'Portfolio','url'=>'https://example.com/work']]],$extra);}
@@ -27,6 +33,7 @@ class GuidedOnboardingTest extends TestCase
         $this->post(route('onboarding.setup'),$this->profileData($user))->assertRedirect(route('onboarding.plans'));
         $this->post(route('profile.publish'))->assertRedirect(route('onboarding.plans'));
         $this->post(route('plans.upgrade',$user->planRecord),['onboarding'=>1])->assertRedirect(route('onboarding'));
+        $user->refresh();
         $this->get(route('onboarding.business'))->assertRedirect(route('onboarding'));
         $this->get(route('dashboard'))->assertRedirect(route('onboarding'));
         $this->assertFalse($user->profile->fresh()->is_published);

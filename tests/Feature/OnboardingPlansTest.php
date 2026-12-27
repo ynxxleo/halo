@@ -6,6 +6,7 @@ use App\Mail\HaloMail;
 use App\Models\Plan;
 use App\Models\PlanSubscription;
 use App\Models\Profile;
+use App\Models\RecurringSubscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -41,17 +42,51 @@ class OnboardingPlansTest extends TestCase
         ], $overrides);
     }
 
+    private function readySelection(User $user, ?Plan $plan = null): Plan
+    {
+        $plan ??= Plan::where('slug', 'glow')->firstOrFail();
+        $this->actingAs($user)->post(route('plans.upgrade', $plan), ['onboarding' => 1, 'billing_interval' => 'month'])
+            ->assertSessionHasNoErrors()->assertRedirect(route('onboarding'));
+        $user->forceFill(['profile_setup_at' => now(), 'onboarding_business_mode' => 'skip'])->save();
+        return $plan;
+    }
+
+    private function checkoutData(User $user): array
+    {
+        $user->refresh();
+        $plan = $user->onboardingSelectedPlan();
+        $interval = $user->onboardingBillingInterval();
+        return ['selected_plan_id' => $plan->id, 'billing_interval' => $interval,
+            'checkout_amount' => $plan->priceForInterval($interval), 'recurring_consent' => 1];
+    }
+
+    private function fakeCheckout(Plan $plan, bool $fails = false): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::preventStrayRequests();
+        $remote = ['id' => 812, 'plan_code' => 'PLN_onboarding', 'amount' => $plan->price * 100,
+            'currency' => 'NGN', 'interval' => 'monthly', 'domain' => 'test'];
+        Http::fake(['https://api.paystack.co/plan' => Http::response(['status' => true, 'data' => $remote]),
+            'https://api.paystack.co/plan/*' => Http::response(['status' => true, 'data' => $remote]),
+            'https://api.paystack.co/transaction/initialize' => $fails ? Http::response(['status' => false, 'message' => 'Unavailable'], 400)
+                : Http::response(['status' => true, 'data' => ['authorization_url' => 'https://checkout.paystack.com/onboarding']], 200)]);
+    }
+
     private function checkout(User $user, ?Plan $plan = null): PlanSubscription
     {
-        Http::fake(['https://api.paystack.co/transaction/initialize' => Http::response(['status' => true, 'data' => ['authorization_url' => 'https://checkout.paystack.com/onboarding']], 200)]);
-        $plan ??= Plan::where('slug', 'glow')->firstOrFail();
-        $this->actingAs($user)->post(route('plans.upgrade', $plan), ['onboarding' => 1])->assertRedirect('https://checkout.paystack.com/onboarding');
+        $plan = $this->readySelection($user, $plan);
+        $this->fakeCheckout($plan);
+        $this->from(route('review'))->post(route('onboarding.checkout'), $this->checkoutData($user))
+            ->assertSessionHasNoErrors()->assertRedirect('https://checkout.paystack.com/onboarding');
         return $user->planSubscriptions()->latest('id')->firstOrFail();
     }
 
     private function verifiedData(PlanSubscription $subscription, array $overrides = []): array
     {
-        return array_merge(['id' => 8123, 'status' => 'success', 'currency' => 'NGN', 'amount' => $subscription->amount * 100, 'reference' => $subscription->payment_reference], $overrides);
+        return array_merge(['id' => 8123, 'status' => 'success', 'currency' => 'NGN', 'domain' => 'test',
+            'amount' => $subscription->amount * 100, 'reference' => $subscription->payment_reference, 'paid_at' => now()->toIso8601String(),
+            'customer' => ['customer_code' => 'CUS_onboarding'.$subscription->user_id], 'plan' => ['plan_code' => 'PLN_onboarding'],
+            'subscription' => ['subscription_code' => 'SUB_onboarding'.$subscription->user_id]], $overrides);
     }
 
     private function webhook(array $data)
@@ -165,9 +200,9 @@ class OnboardingPlansTest extends TestCase
     {
         config(['services.payments.driver' => 'manual']);
         $user = $this->user();
-        $glow = Plan::where('slug', 'glow')->firstOrFail();
-        $this->actingAs($user)->from(route('onboarding.plans'))->post(route('plans.upgrade', $glow), ['onboarding' => 1])->assertRedirect(route('onboarding.plans'))->assertSessionHasErrors('payment');
-        $this->assertNull($user->fresh()->plan_selected_at);
+        $this->readySelection($user);
+        $this->from(route('review'))->post(route('onboarding.checkout'), $this->checkoutData($user))->assertRedirect(route('review'))->assertSessionHasErrors('payment');
+        $this->assertNotNull($user->fresh()->plan_selected_at);
         $this->assertFalse($user->fresh()->hasPlanFeature('commerce'));
         $this->assertSame(0, $user->planSubscriptions()->count());
         Http::assertNothingSent();
@@ -178,7 +213,7 @@ class OnboardingPlansTest extends TestCase
         $user = $this->user();
         $subscription = $this->checkout($user);
         $this->assertSame('pending', $subscription->status);
-        $this->assertNull($user->fresh()->plan_selected_at);
+        $this->assertNotNull($user->fresh()->plan_selected_at);
         $this->assertFalse($user->fresh()->hasPlanFeature('commerce'));
         $this->webhook($this->verifiedData($subscription))->assertOk();
         $this->assertSame('active', $subscription->fresh()->status);
@@ -191,18 +226,20 @@ class OnboardingPlansTest extends TestCase
     {
         $user = $this->user();
         $subscription = $this->checkout($user);
-        $this->post(route('plans.upgrade', $subscription->plan), ['onboarding' => 1])->assertRedirect('https://checkout.paystack.com/onboarding');
+        $this->post(route('onboarding.checkout'), $this->checkoutData($user))->assertRedirect('https://checkout.paystack.com/onboarding');
         $this->assertSame(1, $user->planSubscriptions()->count());
-        Http::assertSentCount(1);
-        $this->assertNull($user->fresh()->plan_selected_at);
+        Http::assertSentCount(3);
+        $this->assertNotNull($user->fresh()->plan_selected_at);
     }
 
-    public function test_failed_initialization_keeps_user_free_and_selection_incomplete(): void
+    public function test_failed_initialization_keeps_user_free_and_the_saved_onboarding_draft(): void
     {
-        Http::fake(['https://api.paystack.co/transaction/initialize' => Http::response(['status' => false, 'message' => 'Unavailable'], 400)]);
         $user = $this->user();
-        $this->actingAs($user)->post(route('plans.upgrade', Plan::where('slug', 'glow')->firstOrFail()), ['onboarding' => 1])->assertSessionHasErrors('payment');
-        $this->assertNull($user->fresh()->plan_selected_at);
+        $plan = $this->readySelection($user);
+        $this->fakeCheckout($plan, true);
+        $this->from(route('review'))->post(route('onboarding.checkout'), $this->checkoutData($user))->assertSessionHasErrors('payment');
+        $this->assertNotNull($user->fresh()->plan_selected_at);
+        $this->assertNull($user->fresh()->onboarding_completed_at);
         $this->assertFalse($user->fresh()->hasPlanFeature('commerce'));
         $this->assertSame('failed', $user->planSubscriptions()->firstOrFail()->status);
     }
@@ -212,7 +249,7 @@ class OnboardingPlansTest extends TestCase
         $user = $this->user();
         $subscription = $this->checkout($user);
         Http::fake(['https://api.paystack.co/transaction/verify/*' => Http::response(['status' => true, 'data' => $this->verifiedData($subscription)], 200)]);
-        $this->get(route('paystack.callback', ['reference' => $subscription->payment_reference]))->assertRedirect(route('onboarding'));
+        $this->get(route('paystack.callback', ['reference' => $subscription->payment_reference]))->assertRedirect(route('review'));
         $other = $this->user();
         $this->actingAs($other)->get(route('paystack.callback', ['reference' => $subscription->payment_reference]))->assertRedirect(route('settings'));
         $this->assertNull($other->fresh()->plan_selected_at);
@@ -224,7 +261,7 @@ class OnboardingPlansTest extends TestCase
         $user = $this->user();
         $subscription = $this->checkout($user);
         $this->webhook($this->verifiedData($subscription, ['amount' => 100]))->assertStatus(500);
-        $this->assertNull($user->fresh()->plan_selected_at);
+        $this->assertNotNull($user->fresh()->plan_selected_at);
         $this->assertSame('pending', $subscription->fresh()->status);
         $this->assertFalse($user->fresh()->hasPlanFeature('commerce'));
     }
@@ -236,7 +273,9 @@ class OnboardingPlansTest extends TestCase
         $subscription->plan->update(['billing_interval' => 'year']);
         $data = $this->verifiedData($subscription);
         $this->webhook($data)->assertOk();
-        $this->assertTrue($subscription->fresh()->ends_at->equalTo($subscription->fresh()->starts_at->addMonth()));
+        $this->assertTrue($subscription->fresh()->ends_at->equalTo($subscription->fresh()->starts_at->addMonthNoOverflow()));
+        RecurringSubscription::where('plan_subscription_id', $subscription->id)->update(['status' => 'not_renewing', 'cancelled_at' => now()]);
+        $user->forceFill(['onboarding_completed_at' => now()])->save();
         $free = Plan::where('slug', 'free')->firstOrFail();
         $this->actingAs($user->fresh())->post(route('plans.upgrade', $free))->assertRedirect(route('settings'));
         $this->assertSame('cancelled', $subscription->fresh()->status);

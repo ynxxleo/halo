@@ -147,7 +147,7 @@ class PaystackCallbackTest extends TestCase
         Http::fake(['api.paystack.co/transaction/verify/*' => Http::response(['status' => true, 'data' => $this->verifiedData($other)])]);
 
         $this->actingAs($requested->user)->get(route('paystack.callback', ['reference' => $requested->payment_reference]))
-            ->assertRedirect(route('pricing'))->assertSessionHasErrors('payment');
+            ->assertRedirect(route('onboarding.plans'))->assertSessionHasErrors('payment');
 
         Http::assertSentCount(1);
         $this->assertStillPending($requested);
@@ -166,7 +166,7 @@ class PaystackCallbackTest extends TestCase
         });
 
         $this->actingAs($subscription->user)->get(route('paystack.callback', ['reference' => $subscription->payment_reference]))
-            ->assertRedirect(route('pricing'))->assertSessionHasErrors('payment');
+            ->assertRedirect(route('onboarding.plans'))->assertSessionHasErrors('payment');
 
         $this->assertSame(1, $attempts);
         $this->assertSame(3, $seenOptions['connect_timeout']);
@@ -200,7 +200,7 @@ class PaystackCallbackTest extends TestCase
         $subscription = $this->pendingSubscription();
         Http::fake(fn () => throw new ConnectionException('Fixture timeout'));
         $this->actingAs($subscription->user)->get(route('paystack.callback', ['reference' => $subscription->payment_reference]))
-            ->assertRedirect(route('pricing'));
+            ->assertRedirect(route('onboarding.plans'));
         $this->assertStillPending($subscription);
 
         $body = json_encode(['event' => 'charge.success', 'data' => $this->verifiedData($subscription)], JSON_THROW_ON_ERROR);

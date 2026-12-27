@@ -47,7 +47,7 @@ class OnboardingController extends Controller
     public function setup(Request $request): RedirectResponse
     {
         if ($redirect = $this->requirePlan($request)) return $redirect;
-        abort_unless($request->user()->hasPlanFeature('link_pages'), 403);
+        abort_unless($request->user()->onboardingHasFeature('link_pages'), 403);
         $profile = $request->user()->profile;
         $input = $request->all();
         if (is_array($input['socials'] ?? null)) $input['socials'] = SocialProfiles::normalize($input['socials']);
@@ -64,7 +64,7 @@ class OnboardingController extends Controller
             'socials' => ['nullable', 'array:instagram,x,tiktok,linkedin,youtube,facebook'],
             'socials.*' => ['nullable', 'url:http,https', 'max:2048'],
         ], ['socials.*.url' => 'Enter a social username or a full http:// or https:// profile link.'])->validate();
-        if ($data['theme'] !== 'editorial-aura') abort_unless($request->user()->hasPlanFeature('premium_templates'), 403);
+        if ($data['theme'] !== 'editorial-aura') abort_unless($request->user()->onboardingHasFeature('premium_templates'), 403);
         $avatar = $request->hasFile('avatar') ? $request->file('avatar')->store('avatars', 'public') : null;
         $oldAvatar = $profile->avatar_path;
         try {
@@ -103,7 +103,7 @@ class OnboardingController extends Controller
     {
         if ($redirect = $this->requireProfile($request)) return $redirect;
         $data = $request->validate(['mode' => ['required', Rule::in(['store', 'bookings', 'skip'])]]);
-        if ($data['mode'] !== 'skip') abort_unless($request->user()->hasPlanFeature($data['mode'] === 'store' ? 'commerce' : 'bookings'), 403);
+        if ($data['mode'] !== 'skip') abort_unless($request->user()->onboardingHasFeature($data['mode'] === 'store' ? 'commerce' : 'bookings'), 403);
         $request->user()->forceFill(['onboarding_business_mode' => $data['mode']])->save();
         return redirect()->route(match ($data['mode']) { 'store' => 'onboarding.store', 'bookings' => 'onboarding.booking', default => 'review' });
     }
@@ -111,14 +111,14 @@ class OnboardingController extends Controller
     public function store(Request $request): View|RedirectResponse
     {
         if ($redirect = $this->requireProfile($request)) return $redirect;
-        abort_unless($request->user()->hasPlanFeature('commerce'), 403);
+        abort_unless($request->user()->onboardingHasFeature('commerce'), 403);
         return view('pages.onboarding-store', ['profile' => $request->user()->profile, 'product' => $request->user()->products()->find($request->user()->onboarding_product_id)]);
     }
 
     public function saveStore(Request $request): RedirectResponse
     {
         if ($redirect = $this->requireProfile($request)) return $redirect;
-        abort_unless($request->user()->hasPlanFeature('commerce'), 403);
+        abort_unless($request->user()->onboardingHasFeature('commerce'), 403);
         $data = $request->validate([
             'shop_title' => ['required', 'string', 'max:160'], 'shop_subtitle' => ['nullable', 'string', 'max:500'],
             'store_theme' => ['required', Rule::in(['atelier-shop','future-market','warm-goods'])],
@@ -142,7 +142,7 @@ class OnboardingController extends Controller
                 } else {
                     $base = Str::slug($data['name']) ?: 'my-first-product'; $slug = $base; $number = 2;
                     while (Product::withTrashed()->where('user_id', $user->id)->where('slug', $slug)->exists()) $slug = $base.'-'.$number++;
-                    $product = $user->products()->create($attributes + ['slug' => $slug, 'currency' => 'NGN', 'is_active' => true, 'status' => 'active']);
+                    $product = $user->products()->create($attributes + ['slug' => $slug, 'currency' => 'NGN', 'is_active' => (bool) $user->onboarding_completed_at, 'status' => 'active']);
                 }
                 $user->profile->update(['store_banner_title' => $data['shop_title'], 'store_banner_subtitle' => $data['shop_subtitle'] ?? null, 'store_theme' => $data['store_theme']]);
                 $user->forceFill(['onboarding_business_mode' => 'store', 'onboarding_product_id' => $product->id])->save();
@@ -159,18 +159,19 @@ class OnboardingController extends Controller
     public function booking(Request $request): View|RedirectResponse
     {
         if ($redirect = $this->requireProfile($request)) return $redirect;
-        abort_unless($request->user()->hasPlanFeature('bookings'), 403);
+        abort_unless($request->user()->onboardingHasFeature('bookings'), 403);
         return view('pages.onboarding-booking', ['profile' => $request->user()->profile, 'service' => $request->user()->bookingServices()->find($request->user()->onboarding_booking_service_id)]);
     }
 
     public function saveBooking(Request $request, BookingServiceManager $manager): RedirectResponse
     {
         if ($redirect = $this->requireProfile($request)) return $redirect;
-        abort_unless($request->user()->hasPlanFeature('bookings'), 403);
+        abort_unless($request->user()->onboardingHasFeature('bookings'), 403);
         $data = $request->validate(BookingServiceManager::rules());
         BookingServiceManager::validateSchedule($data);
         DB::transaction(function () use ($request, $manager, $data) {
             $user = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
+            if (!$user->onboarding_completed_at) $data['is_active'] = false;
             $service = $user->bookingServices()->find($user->onboarding_booking_service_id);
             if ($service) $service->update($data);
             else $service = $manager->create($user, $data);
@@ -185,9 +186,14 @@ class OnboardingController extends Controller
         if ($redirect = $this->requireProfile($request)) return $redirect;
         if (!$request->user()->onboarding_completed_at && $request->user()->onboardingNextRoute() !== 'review') return redirect()->route($request->user()->onboardingNextRoute());
         $profile = $request->user()->profile()->with('links')->firstOrFail();
+        $mode = $request->user()->onboarding_business_mode;
         return view('pages.onboarding-ready', ['profile' => $profile,
-            'product' => $request->user()->products()->find($request->user()->onboarding_product_id),
-            'service' => $request->user()->bookingServices()->find($request->user()->onboarding_booking_service_id),
+            'product' => $mode === 'store' ? $request->user()->products()->find($request->user()->onboarding_product_id) : null,
+            'service' => $mode === 'bookings' ? $request->user()->bookingServices()->find($request->user()->onboarding_booking_service_id) : null,
+            'selectedPlan' => $request->user()->onboardingSelectedPlan(),
+            'billingInterval' => $request->user()->onboardingBillingInterval(),
+            'needsPayment' => $request->user()->onboardingNeedsPayment(),
+            'pendingCheckout' => $request->user()->onboardingPendingCheckout(),
         ]);
     }
 
@@ -195,12 +201,30 @@ class OnboardingController extends Controller
     {
         if ($redirect = $this->requireProfile($request)) return $redirect;
         if (!$request->user()->onboarding_completed_at && $request->user()->onboardingNextRoute() !== 'review') return redirect()->route($request->user()->onboardingNextRoute());
-        abort_unless($request->user()->hasPlanFeature('link_pages'), 403);
+        if ($request->user()->onboardingNeedsPayment()) return redirect()->route('review')->withErrors(['payment'=>'Your setup is saved. Complete the Paystack payment below before publishing.']);
         DB::transaction(function () use ($request) {
-            $request->user()->profile->update(['is_published' => true, 'published_at' => now()]);
-            $request->user()->forceFill(['onboarding_completed_at' => now()])->save();
-            $request->user()->cards()->whereNull('profile_id')->update(['profile_id' => $request->user()->profile->id, 'status' => 'active', 'activated_at' => now()]);
+            $planId = $request->user()->onboardingSelectedPlan()?->id;
+            $plan = Plan::whereKey($planId)->lockForUpdate()->firstOrFail();
+            $user = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($user->onboardingSelectedPlan()?->id === $plan->id && $plan->is_active && $plan->hasFeature('link_pages'), 403);
+            if ($user->onboardingNeedsPayment()) throw \Illuminate\Validation\ValidationException::withMessages(['payment'=>'Complete payment before publishing.']);
+            if (!$user->onboarding_completed_at && $plan->price === 0 && $user->plan_id !== $plan->id) {
+                app(\App\Services\RecurringPlanBilling::class)->assertCanChange($user);
+                $user->planSubscriptions()->where('status','active')->update(['status'=>'cancelled','cancelled_at'=>now(),'ends_at'=>now()]);
+                $user->forceFill(['plan_id'=>$plan->id,'plan'=>$plan->slug])->save();
+                $user->unsetRelation('planRecord');
+            }
+            abort_unless($user->hasPlanFeature('link_pages'), 403);
+            if (!$plan->hasFeature('premium_templates')) $user->profile->update(['theme'=>'editorial-aura']);
+            if (!$user->onboarding_completed_at) {
+                if ($user->onboarding_business_mode === 'store' && $user->hasPlanFeature('commerce')) $user->products()->whereKey($user->onboarding_product_id)->where('status','active')->update(['is_active'=>true]);
+                if ($user->onboarding_business_mode === 'bookings' && $user->hasPlanFeature('bookings')) $user->bookingServices()->whereKey($user->onboarding_booking_service_id)->update(['is_active'=>true]);
+            }
+            $user->profile->update(['is_published' => true, 'published_at' => now()]);
+            $user->forceFill(['onboarding_completed_at' => now()])->save();
+            $user->cards()->whereNull('profile_id')->update(['profile_id' => $user->profile->id, 'status' => 'active', 'activated_at' => now()]);
         });
+        $request->user()->refresh();
         return redirect()->route('published');
     }
 
@@ -211,7 +235,9 @@ class OnboardingController extends Controller
 
     private function requirePlan(Request $request): ?RedirectResponse
     {
-        return !$request->user()->plan_selected_at && !$request->user()->onboarding_completed_at ? redirect()->route('onboarding.plans') : null;
+        $user = $request->user();
+        $plan = $user->onboardingSelectedPlan();
+        return !$user->onboarding_completed_at && (!$user->plan_selected_at || !$plan || !$plan->is_active || !$plan->hasFeature('link_pages') || !$plan->supportsBillingInterval($user->onboardingBillingInterval())) ? redirect()->route('onboarding.plans') : null;
     }
 
     private function requireProfile(Request $request): ?RedirectResponse

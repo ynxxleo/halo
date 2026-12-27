@@ -16,12 +16,15 @@ class PaystackController extends Controller{
     $subscription=\App\Models\PlanSubscription::where('payment_reference',$reference)->firstOrFail();
     $owner=$request->user();
     if($owner&&$owner->id===$subscription->user_id&&data_get($subscription->metadata,'onboarding')){
-     return redirect()->route($owner->fresh()->onboardingNextRoute())->with('status','Paystack payment confirmed. Let’s finish your page.');
+     return redirect()->route($owner->fresh()->onboardingNextRoute())->with('status','Paystack payment confirmed. Review your page and publish when you’re ready.');
     }
     return redirect()->route('settings')->with('status','Paystack payment confirmed.');
    }
    return redirect()->route('order.success',\App\Models\Order::where('payment_reference',$reference)->firstOrFail())->with('status','Paystack payment confirmed.');
-  }catch(\Throwable $e){report($e);return redirect()->route('pricing')->withErrors(['payment'=>'We could not finish confirming your payment. If checkout succeeded, do not pay again. Return to your account or retry this confirmation link shortly.']);}
+  }catch(\Throwable $e){report($e);
+  $owner=$request->user();$subscription=\App\Models\PlanSubscription::where('payment_reference',$reference)->first();
+  $destination=$owner&&$subscription&&$owner->id===$subscription->user_id&&data_get($subscription->metadata,'onboarding')&&!$owner->onboarding_completed_at?$owner->fresh()->onboardingNextRoute():'pricing';
+  return redirect()->route($destination)->withErrors(['payment'=>'We could not finish confirming your payment. If checkout succeeded, do not pay again. Return to your account or retry this confirmation link shortly.']);}
  }
  private function callbackReference(Request $request):?string{
   $reference=$request->query('reference');$alias=$request->query('trxref');

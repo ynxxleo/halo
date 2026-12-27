@@ -24,11 +24,12 @@ class PlanController extends Controller
         abort_unless($plan->is_active, 404);
         $request->validate(['onboarding' => ['nullable', 'boolean'], 'billing_interval' => ['nullable', Rule::in(['month', 'year', 'forever'])]]);
         $user = $request->user();
-        $onboarding = $request->boolean('onboarding') && $user->onboarding_completed_at === null;
+        $onboarding = $user->onboarding_completed_at === null;
         $interval = $request->input('billing_interval') ?: $plan->defaultBillingInterval();
         if (!$plan->supportsBillingInterval($interval)) {
             throw ValidationException::withMessages(['billing_interval' => 'Choose a billing interval available for this plan.']);
         }
+        if ($onboarding) return $this->selectOnboardingPlan($request, $plan, $interval);
         // Older forms omitted an interval and retain their one-time payment contract.
         // Automatic renewal requires an explicit interval and fresh consent.
         $recurring = $plan->price > 0 && $request->filled('billing_interval') && in_array($interval, ['month', 'year'], true);
@@ -80,6 +81,51 @@ class PlanController extends Controller
         return redirect()->route($onboarding ? 'onboarding' : 'settings')->with('status', 'Your account is now on the '.$plan->name.' plan.');
     }
 
+    private function selectOnboardingPlan(Request $request, Plan $plan, string $interval): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $plan, $interval) {
+            $plan = Plan::whereKey($plan->id)->lockForUpdate()->firstOrFail();
+            abort_unless($plan->is_active, 404);
+            if (!$plan->hasFeature('link_pages') || !$plan->supportsBillingInterval($interval)) {
+                throw ValidationException::withMessages(['plan' => 'Choose an available plan with link-in-bio publishing.']);
+            }
+            $user = $request->user()->newQuery()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+            $changed = $user->onboardingSelectedPlan()?->id !== $plan->id || $user->onboardingBillingInterval() !== $interval;
+            if ($changed) app(RecurringPlanBilling::class)->assertCanChange($user);
+            $attributes = ['onboarding_plan_id' => $plan->id, 'onboarding_billing_interval' => $interval, 'plan_selected_at' => now()];
+            if (!$plan->hasFeature('commerce') && $user->onboarding_business_mode === 'store') $attributes['onboarding_business_mode'] = 'skip';
+            if (!$plan->hasFeature('bookings') && $user->onboarding_business_mode === 'bookings') $attributes['onboarding_business_mode'] = 'skip';
+            $user->forceFill($attributes)->save();
+            if (!$plan->hasFeature('premium_templates')) $user->profile()->update(['theme' => 'editorial-aura']);
+            if ($user->onboardingNeedsPayment()) $user->profile()->update(['is_published' => false, 'published_at' => null]);
+        });
+        $request->user()->refresh();
+        return redirect()->route('onboarding')->with('status', 'Your plan choice is saved. Set up your page first; payment comes at the end.');
+    }
+
+    public function checkoutOnboarding(Request $request, PaystackService $paystack): RedirectResponse
+    {
+        $user = $request->user();
+        if ($user->onboarding_completed_at) return redirect()->route('dashboard');
+        if ($user->onboardingNextRoute() !== 'review') return redirect()->route($user->onboardingNextRoute());
+        $plan = $user->onboardingSelectedPlan();
+        $interval = $user->onboardingBillingInterval();
+        if (!$plan || !$plan->is_active || !$plan->hasFeature('link_pages') || !$plan->supportsBillingInterval($interval)) {
+            return redirect()->route('onboarding.plans')->withErrors(['plan' => 'Your plan changed. Choose an available plan before continuing.']);
+        }
+        if (!$user->onboardingNeedsPayment()) return redirect()->route('review');
+        $pending = $user->onboardingPendingCheckout();
+        $amount = $pending?->amount ?? $plan->priceForInterval($interval);
+        $recurring = $pending ? (bool) data_get($pending->metadata, 'recurring') : in_array($interval, ['month','year'], true);
+        $data = $request->validate(['selected_plan_id'=>['required','integer'], 'billing_interval'=>['required',Rule::in(['month','year','forever'])], 'checkout_amount'=>['required','integer','min:1']]);
+        if ((int) $data['selected_plan_id'] !== $plan->id || $data['billing_interval'] !== $interval || (int) $data['checkout_amount'] !== $amount) {
+            throw ValidationException::withMessages(['payment' => 'Your plan or price changed. Review the current total and confirm it again.']);
+        }
+        if ($recurring) $request->validate(['recurring_consent'=>['required','accepted']]);
+        if ($pending && filled(data_get($pending->metadata,'authorization_url'))) return redirect()->away(data_get($pending->metadata,'authorization_url'));
+        return $this->checkout($request, $plan, $paystack, true, $interval, $recurring);
+    }
+
     private function checkout(Request $request, Plan $plan, PaystackService $paystack, bool $onboarding, string $interval, bool $recurring): RedirectResponse
     {
         // An unconfigured/manual gateway must never grant paid access.
@@ -89,9 +135,13 @@ class PlanController extends Controller
         $user = $request->user();
         $amount = $plan->priceForInterval($interval);
         [$subscription, $created] = DB::transaction(function () use ($user, $plan, $onboarding, $interval, $recurring, $amount) {
-            abort_unless(Plan::whereKey($plan->id)->lockForUpdate()->firstOrFail()->is_active, 404);
+            $lockedPlan = Plan::whereKey($plan->id)->lockForUpdate()->firstOrFail();
+            abort_unless($lockedPlan->is_active, 404);
             // Serialize this account's checkout creation so double clicks share one payment.
-            $user->newQuery()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $lockedUser = $user->newQuery()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            if ($onboarding && ($lockedPlan->priceForInterval($interval) !== $amount || $lockedUser->onboardingSelectedPlan()?->id !== $plan->id || $lockedUser->onboardingBillingInterval() !== $interval || $lockedUser->onboardingNextRoute() !== 'review')) {
+                throw ValidationException::withMessages(['payment'=>'Your setup or price changed. Review your saved page before paying.']);
+            }
             $pending = $user->planSubscriptions()->where('plan_id', $plan->id)->where('status', 'pending')
                 ->where('amount', $amount)->where('created_at', '>=', now()->subMinutes(15))
                 ->where('metadata->payment_driver', 'paystack')->where('metadata->billing_interval', $interval)
