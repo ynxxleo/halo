@@ -1,6 +1,6 @@
 @php
     $isLanding = $landing ?? false;
-    $orderUrl = $isLanding ? route('contactless').'#order' : '#order';
+    $orderUrl = $isLanding ? route(auth()->check() ? 'dashboard' : 'register') : '#order';
     $howUrl = $isLanding ? '#how-it-works' : '#how';
 @endphp
 <header id="page-top" class="contactless-hero contactless-campaign" aria-labelledby="campaign-title">
@@ -43,19 +43,24 @@
 
     <div class="campaign-main">
         <div class="campaign-copy">
-            <p class="campaign-eyebrow">A SMALL CARD. A WORLD OF POSSIBILITIES.</p>
-            <h1 id="campaign-title">Great<br>connections.<span>One simple tap.</span></h1>
-            <p class="campaign-description"><span class="campaign-description-intro">You bring the hello. We make it last.<br></span>Share your details, links and MyGee profile<br class="campaign-desktop-break"> with one beautifully simple card.</p>
+            <p class="campaign-eyebrow">{{ $isLanding ? 'YOUR WORLD. ALL TOGETHER.' : 'A SMALL CARD. A WORLD OF POSSIBILITIES.' }}</p>
+            @if($isLanding)<h1 id="campaign-title">Your world.<br>Your way.<span>One MyGee.</span></h1><p class="campaign-description">Your socials, your shop, your next hello.<br class="campaign-desktop-break"> Bring it all together on one page that feels like you.</p>@else<h1 id="campaign-title">Great<br>connections.<span>One simple tap.</span></h1><p class="campaign-description"><span class="campaign-description-intro">You bring the hello. We make it last.<br></span>Share your details, links and MyGee profile<br class="campaign-desktop-break"> with one beautifully simple card.</p>@endif
             <div class="campaign-actions">
                 <a class="campaign-cta" href="{{ $orderUrl }}">
-                    <span class="campaign-cta-label">Get your MyGee card</span>
+                    <span class="campaign-cta-label">{{ $isLanding ? (auth()->check() ? 'Open your dashboard' : 'Create your MyGee') : 'Get your MyGee card' }}</span>
                     <span class="campaign-cta-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </span>
                 </a>
                 <a class="campaign-how" href="{{ $howUrl }}">See how it works</a>
             </div>
-            <p class="campaign-price">₦62,500 <span aria-hidden="true">·</span> Your MyGee page included</p>
+            <p class="campaign-price">
+                @if($isLanding)
+                    Start free <span aria-hidden="true">·</span> Grow at your own pace.
+                @else
+                    ₦62,500 <span aria-hidden="true">·</span> Your MyGee page included
+                @endif
+            </p>
         </div>
     </div>
 

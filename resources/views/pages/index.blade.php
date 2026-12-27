@@ -1,71 +1,30 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="MyGee by Contactless. Great connections, one simple tap. Share your profile, links and contact details with a premium card.">
-  <title>MyGee by Contactless — Great connections. One simple tap.</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/styles.css">
-  @include('partials.brand-head')
-  <link rel="stylesheet" href="/css/contactless-hero.css?v=landing-2">
-  <link rel="stylesheet" href="/css/floating-nav.css?v=overlay-2">
-  <link rel="preload" as="image" href="/assets/contactless/mygee-contactless-hero-v1.webp" imagesrcset="/assets/contactless/mygee-contactless-hero-v1-960.webp 960w, /assets/contactless/mygee-contactless-hero-v1.webp 1536w" imagesizes="100vw">
-</head>
-<body class="mygee-landing has-floating-nav">
-<a class="contactless-skip-link" href="#landing-content">Skip to content</a><div class="page-preloader" aria-hidden="true"><div class="preloader-inner"><span class="preloader-brand">@include('partials.brand-mark') MyGee</span><span class="preloader-line"></span></div></div>
-  @include('partials.contactless-campaign-hero', ['landing' => true])
-  <main class="shell" id="landing-content">
-    <section class="contactless-banner">
-      <div>
-        <span class="kicker">Meet Contactless</span>
-        <h2>Your MyGee,<br>in your hand.</h2>
-        <p>One premium card that shares your live profile with a tap. Order the card, build your page with MyGee AI, and update it forever.</p>
-        <a class="pill pill-blue" href="{{ route('contactless') }}">Explore the card <span>↗</span></a>
-      </div>
-      <div class="landing-nfc-card">
-        <span class="brand">@include('partials.brand-mark') contactless</span>
-        <strong>Tap into you.</strong>
-        <small>mygee.ng/maya</small>
-        <i>)))</i>
-      </div>
-    </section>
-
-    <section class="trust">
-      <p>The link in bio for people going places.</p>
-      <div class="logo-row" aria-label="Featured customers"><span>NOTION</span><span>freelance</span><span>SONOS</span><span>metalab</span><span>◉ orbit</span></div>
-    </section>
-
-    <section class="section split" id="stories">
-      <div>
-        <span class="kicker">A living homepage</span>
-        <h2>It learns what<br>your people love.</h2>
-      </div>
-      <div class="section-copy">
-        <p>MyGee quietly studies what gets attention, then brings the right links to the right visitors. Less guessing. More connection.</p>
-        <a href="{{ auth()->check() ? route('halo-ai') : route('login') }}" class="underlink">{{ auth()->check() ? 'Ask MyGee AI' : 'Meet MyGee AI' }} ↗</a>
-      </div>
-    </section>
-
-    <section class="marketing-feature-section">
-      <div class="marketing-section-head"><span class="kicker">Everything in one place</span><h2>Built for the whole journey.</h2><p>Start with a conversation, publish a page, grow an audience, sell products, and share it in person without stitching together five different tools.</p></div>
-      <div class="marketing-card-grid"><article><span>01</span><h3>MyGee AI onboarding</h3><p>Describe your work in plain language. MyGee turns the conversation into a structured profile you can review before publishing.</p></article><article><span>02</span><h3>Creator commerce</h3><p>List digital products, physical goods, or services in naira. Track inventory and customer orders from one dashboard.</p></article><article><span>03</span><h3>Audience ownership</h3><p>Collect subscribers, understand link performance, export your contacts, and build relationships beyond an algorithm.</p></article><article><span>04</span><h3>Contactless sharing</h3><p>Connect a premium card to your live page, direct URL, or contact card and change the destination whenever you need.</p></article></div>
-    </section>
-    <section class="marketing-steps" id="how-it-works"><div><span class="kicker">From idea to live</span><h2>Three steps.<br>One useful link.</h2></div><ol><li><b>Tell MyGee about you</b><p>Share your name, goals, audience, key links, and visual direction.</p></li><li><b>Review and refine</b><p>Edit every link, social account, phone number, product, color, and detail.</p></li><li><b>Publish and learn</b><p>Share your URL or card and use real engagement data to improve it.</p></li></ol></section>
-    <section class="marketing-cta"><div><span class="kicker">Ready when you are</span><h2>Your next introduction can do more.</h2><p>Create a free MyGee or talk to our team about Contactless and Studio plans.</p></div><div>@auth<a class="pill pill-dark" href="{{ route('dashboard') }}">Open {{ strtok(auth()->user()->name,' ') }}’s dashboard ↗</a>@else<a class="pill pill-dark" href="{{ route('register') }}">Create my MyGee ↗</a>@endauth<a class="underlink" href="{{ route('contact') }}">Contact us</a></div></section>
-  </main>
-
-  <div class="demo-modal" role="dialog" aria-modal="true" aria-label="Product demo" hidden>
-    <button class="modal-close" aria-label="Close demo">×</button>
-    <div class="demo-stage">
-      @include('partials.brand-mark')
-      <h2>Meet the link that adapts.</h2>
-      <p>MyGee reorders your content for every visitor, so your best next click is always first.</p>
-      <a class="pill pill-blue" href="product.html">Explore product ↗</a>
-    </div>
-  </div>
-  <script src="/js/script.js"></script>
-<script src="/js/theme.js?v=mygee-1"></script></body>
-</html>
+@extends('layouts.public-workspace')
+@section('title', 'MyGee by Contactless — Your world, all together')
+@section('description', 'Your links, socials, shop and bookings. Bring your world together on one MyGee page, and take it with you with Contactless.')
+@section('public-campaign', 'yes')
+@section('public-class', 'mygee-landing')
+@section('hero')@include('partials.contactless-campaign-hero', ['landing' => true])@endsection
+@section('content')
+<section class="public-workspace-intro" aria-labelledby="public-workspace-title">
+    <div><span class="public-workspace-eyebrow">A LITTLE MORE YOU. IN EVERY CONNECTION.</span>
+    <h2 id="public-workspace-title">All the parts of you.<br>Beautifully together.</h2></div>
+    <p>A place for your ideas, your business and the people who find you. Familiar tools. A fresh way to show up.</p>
+</section>
+<section class="public-workspace-grid" aria-label="Explore your MyGee">
+    <a class="public-workspace-card public-workspace-card--feature" href="{{ route('product') }}">
+        <div><div class="public-workspace-card-top"><span class="public-workspace-icon">@include('partials.workspace-icon',['icon'=>'links'])</span><span class="public-workspace-eyebrow">YOUR LINK PAGE</span></div><h3>Your world.<br>One beautiful link.</h3><p>Put your socials, important links and a little about you in one place. Make every introduction feel like you.</p><span class="public-workspace-link">Explore your page @include('partials.workspace-icon',['icon'=>'arrow'])</span></div>
+        <div class="public-workspace-profile" aria-hidden="true"><span class="public-workspace-eyebrow">MADE BY YOU</span><span class="public-workspace-avatar">Y</span><b>Your name</b><p>A little about you, a world to discover.</p><div class="public-workspace-profile-socials">@include('partials.public-profile-icon',['icon'=>'instagram'])@include('partials.public-profile-icon',['icon'=>'tiktok'])@include('partials.public-profile-icon',['icon'=>'youtube'])</div><span class="public-workspace-profile-link">My portfolio @include('partials.workspace-icon',['icon'=>'external'])</span><span class="public-workspace-profile-link">Book a conversation @include('partials.workspace-icon',['icon'=>'calendar'])</span><span class="public-workspace-profile-link">Something I made @include('partials.workspace-icon',['icon'=>'commerce'])</span></div>
+    </a>
+    <a class="public-workspace-card public-workspace-card--ink" href="{{ auth()->check() ? route('halo-ai') : route('register') }}"><div class="public-workspace-card-top"><span class="public-workspace-icon">@include('partials.workspace-icon',['icon'=>'ai'])</span><span class="public-workspace-eyebrow">MYGEE AI</span></div><h3>A little help.<br>A lot of possibility.</h3><p>Find the words, explore your ideas and get guidance for your next move, right inside your workspace.</p><span class="public-workspace-link">Meet MyGee AI @include('partials.workspace-icon',['icon'=>'arrow'])</span></a>
+    <a class="public-workspace-card" href="{{ route('product') }}#commerce"><div class="public-workspace-card-top"><span class="public-workspace-icon">@include('partials.workspace-icon',['icon'=>'commerce'])</span><span class="public-workspace-eyebrow">YOUR SHOP</span></div><h3>Made by you.<br>Ready for the world.</h3><p>Give your products a home beside your profile. Manage your collection and orders from one dashboard.</p><span class="public-workspace-link">Make room for commerce @include('partials.workspace-icon',['icon'=>'arrow'])</span></a>
+    <a class="public-workspace-card" href="{{ route('product') }}#bookings"><div class="public-workspace-card-top"><span class="public-workspace-icon">@include('partials.workspace-icon',['icon'=>'calendar'])</span><span class="public-workspace-eyebrow">YOUR TIME</span></div><h3>Good things<br>start with a date.</h3><p>Offer a consultation, a session or your expertise. Let people discover your services and request a time.</p><span class="public-workspace-link">Create a booking @include('partials.workspace-icon',['icon'=>'arrow'])</span></a>
+    <a class="public-workspace-card" href="{{ route('contactless') }}"><div class="public-workspace-card-top"><span class="public-workspace-icon">@include('partials.workspace-icon',['icon'=>'card'])</span><span class="public-workspace-eyebrow">OUT IN THE WORLD</span></div><h3>One tap.<br>A new hello.</h3><p>Your Contactless card opens your MyGee wherever you meet. Update your details without reprinting.</p><span class="public-workspace-link">Explore Contactless @include('partials.workspace-icon',['icon'=>'arrow'])</span></a>
+</section>
+<section class="public-workspace-setup" id="how-it-works" aria-labelledby="public-start-title">
+    <div class="public-workspace-section-head"><span class="public-workspace-eyebrow">FROM YOUR FIRST HELLO TO YOUR NEXT CHAPTER</span><h2 id="public-start-title">Make it yours.<br>One step at a time.</h2></div>
+    <div class="public-workspace-getting-started"><div class="public-workspace-step"><span>01</span><h3>Start with you.</h3><p>Add your introduction and social handles. We turn your handles into the right profile links.</p></div>
+    <div class="public-workspace-step"><span>02</span><h3>Bring your business.</h3><p>Choose the tools you need. Add a first product, create a bookable service, or keep things simple with links.</p></div>
+    <div class="public-workspace-step"><span>03</span><h3>Share your world.</h3><p>Review your page, publish when you’re ready and share your MyGee link. Keep refining it as you grow.</p></div></div>
+</section>
+<section class="marketing-cta"><div><span class="kicker">YOUR NEXT CHAPTER STARTS HERE</span><h2>There’s room<br>for all of you.</h2><p>Start with a free link page. Add more possibilities whenever you’re ready.</p></div><div>@auth<a class="pill pill-dark" href="{{ route('dashboard') }}">Open {{ strtok(auth()->user()->name,' ') }}’s dashboard ↗</a>@else<a class="pill pill-dark" href="{{ route('register') }}">Create your MyGee ↗</a>@endauth<a class="underlink" href="{{ route('templates') }}">Find your style @include('partials.workspace-icon',['icon'=>'arrow'])</a></div></section>
+@endsection
