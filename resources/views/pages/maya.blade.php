@@ -2,7 +2,10 @@
     $publicLinks = $profile->links->where('type', '!=', 'phone')->values();
     $publicProducts = $profile->user->hasPlanFeature('commerce') ? $profile->user->products : collect();
     $bookingServices = $bookingServices ?? collect();
-    $publicSocials = collect($profile->socials ?? [])->only(['instagram','x','tiktok','linkedin','youtube','facebook'])->filter();
+    $publicSocials = collect(\App\Support\SocialProfiles::normalize((array) ($profile->socials ?? [])))
+        ->only(array_keys(\App\Support\SocialProfiles::FIELDS))
+        ->filter(fn ($url) => is_string($url) && filter_var($url, FILTER_VALIDATE_URL)
+            && in_array(strtolower(parse_url($url, PHP_URL_SCHEME) ?? ''), ['http', 'https'], true));
     $profileUrl = route('profile.show', $profile->slug);
 @endphp
 <!doctype html>

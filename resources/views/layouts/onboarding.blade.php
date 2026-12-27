@@ -16,7 +16,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/app.css">
     @include('partials.brand-head')
-    <link rel="stylesheet" href="/css/onboarding-workspace.css?v=guided-socials-2">
+    <link rel="stylesheet" href="/css/onboarding-workspace.css?v=social-first-3">
     @stack('styles')
 </head>
 <body class="mygee-onboarding onboarding-step-{{ $setupStep }}">
@@ -43,7 +43,7 @@
     <div class="onboarding-bottom-note"><span>@include('partials.onboarding-icon',['icon'=>'shield']) {{ $setupUser->profile?->is_published ? 'Your page is live. Saved changes appear on your page.' : 'Your page stays a draft until you publish.' }}</span><span>Make it yours. Change it anytime.</span></div>
 </div>
 <script src="/js/theme.js?v=auth-2"></script>
-<script src="/js/onboarding-workspace.js?v=guided-socials-2"></script>
+<script src="/js/onboarding-workspace.js?v=social-first-3"></script>
 @stack('scripts')
 </body>
 </html>

@@ -39,13 +39,17 @@
       } catch { return ''; }
     };
     socials.querySelectorAll('[data-social-platform]').forEach(input => {
-      const hint = input.closest('.onboarding-field').querySelector('[data-social-hint]');
+      const field = input.closest('.onboarding-field');
+      const hint = field.querySelector('[data-social-hint]');
+      const status = field.querySelector('[data-social-status]');
       const example = hint.textContent;
       const update = () => {
         const url = normalize(input), invalid = !!input.value.trim() && !url;
         input.setCustomValidity(invalid ? 'Enter a username or a complete http:// or https:// profile link.' : '');
         if (invalid) input.setAttribute('aria-invalid','true'); else input.removeAttribute('aria-invalid');
-        hint.textContent = url || example;
+        hint.textContent = url ? 'Your page link: ' + url : example;
+        if (status) status.hidden = !url;
+        field.classList.toggle('has-social-profile', !!url);
         const output = document.querySelector(`[data-preview-social="${input.dataset.socialPlatform}"]`);
         if (output) {
           output.hidden = !url;

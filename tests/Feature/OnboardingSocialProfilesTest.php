@@ -97,7 +97,9 @@ class OnboardingSocialProfilesTest extends TestCase
             $field = $fields->item(0);
             $this->assertSame('text', $field->getAttribute('type'));
             $this->assertCount(0, $xpath->query('ancestor::details|ancestor::*[@hidden]', $field));
-            $this->assertCount(1, $xpath->query('//label[@for="'.$field->getAttribute('id').'"]'));
+            $labels = $xpath->query('//label[@for="'.$field->getAttribute('id').'"]');
+            $this->assertCount(1, $labels);
+            $this->assertCount(1, $xpath->query('.//*[local-name()="svg" and @aria-hidden="true"]/*[local-name()="path" and string-length(@d)>0]', $labels->item(0)));
             $this->assertLessThan(strpos($html, 'name="links[0][title]"'), strpos($html, 'name="socials['.$platform.']"'));
         }
     }
@@ -237,7 +239,89 @@ class OnboardingSocialProfilesTest extends TestCase
         $this->assertCount(6, $xpath->query('//*[contains(concat(" ",normalize-space(@class)," ")," profile-socials ")]/a'));
         foreach (self::URLS as $platform => $url) {
             $label = $platform === 'x' ? 'X / Twitter' : ucfirst($platform);
-            $this->assertCount(1, $xpath->query('//a[@href="'.$url.'" and @aria-label="'.$label.'" and @rel="noopener noreferrer"]'));
+            $links = $xpath->query('//a[@href="'.$url.'" and @aria-label="'.$label.'" and @rel="noopener noreferrer"]');
+            $this->assertCount(1, $links);
+            $this->assertCount(1, $xpath->query('.//*[local-name()="svg" and @aria-hidden="true"]/*[local-name()="path" and string-length(@d)>0]', $links->item(0)));
         }
+    }
+
+    public function test_legacy_stored_handles_render_as_public_icon_links_without_rewriting_saved_socials(): void
+    {
+        // Legacy rows may contain handles directly instead of onboarding-normalized URLs.
+        $user = $this->member(self::HANDLES);
+        $user->profile->update(['is_published' => true]);
+        $saved = $user->profile->fresh()->getRawOriginal('socials');
+
+        $response = $this->get(route('profile.show', $user->profile->slug))->assertOk();
+        $xpath = $this->xpath($response->getContent());
+        $links = $xpath->query('//*[contains(concat(" ",normalize-space(@class)," ")," profile-socials ")]/a');
+        $this->assertCount(6, $links);
+        foreach (array_values(self::URLS) as $index => $url) {
+            $link = $links->item($index);
+            $platform = array_keys(self::URLS)[$index];
+            $label = $platform === 'x' ? 'X / Twitter' : ucfirst($platform);
+            $this->assertSame($url, $link->getAttribute('href'));
+            $this->assertSame($label, $link->getAttribute('aria-label'));
+            $this->assertSame($label, $link->getAttribute('title'));
+            $this->assertSame('_blank', $link->getAttribute('target'));
+            $this->assertSame('noopener noreferrer', $link->getAttribute('rel'));
+            $this->assertCount(1, $xpath->query('.//*[local-name()="svg" and @aria-hidden="true"]/*[local-name()="path" and string-length(@d)>0]', $link));
+        }
+        $this->assertSame($saved, $user->profile->fresh()->getRawOriginal('socials'));
+        $this->assertSame(self::HANDLES, $user->profile->fresh()->socials);
+        Http::assertNothingSent();
+    }
+
+    public function test_stored_bare_domains_and_existing_http_urls_keep_their_order_and_valid_destinations(): void
+    {
+        $socials = [
+            'youtube' => 'youtube.com/@ada-studio',
+            'instagram' => 'instagram.com/ada.studio',
+            'facebook' => 'http://www.facebook.com/ada.studio?ref=mygee&source=profile',
+            'linkedin' => 'linkedin.com/company/ada-studio',
+        ];
+        $user = $this->member($socials);
+        $user->profile->update(['is_published' => true]);
+        $saved = $user->profile->fresh()->getRawOriginal('socials');
+
+        $response = $this->get(route('profile.show', $user->profile->slug))->assertOk();
+        $xpath = $this->xpath($response->getContent());
+        $links = $xpath->query('//*[contains(concat(" ",normalize-space(@class)," ")," profile-socials ")]/a');
+        $this->assertCount(4, $links);
+        foreach ([
+            'https://youtube.com/@ada-studio',
+            'https://instagram.com/ada.studio',
+            'http://www.facebook.com/ada.studio?ref=mygee&source=profile',
+            'https://linkedin.com/company/ada-studio',
+        ] as $index => $url) $this->assertSame($url, $links->item($index)->getAttribute('href'));
+
+        $this->assertSame($saved, $user->profile->fresh()->getRawOriginal('socials'));
+        $this->assertSame($socials, $user->profile->fresh()->socials);
+        Http::assertNothingSent();
+    }
+
+    public function test_invalid_or_unsupported_stored_social_values_are_not_rendered_as_links(): void
+    {
+        $socials = [
+            'instagram' => ['nested' => 'array-social-marker'],
+            'x' => 'javascript:alert(1)',
+            'tiktok' => true,
+            'linkedin' => 'ftp://linkedin.com/in/ada',
+            'youtube' => 'data:text/html,unsafe-social-marker',
+            'facebook' => '@',
+            'unsupported' => 'https://example.test/unsupported-social-marker',
+        ];
+        $user = $this->member($socials);
+        $user->profile->update(['is_published' => true]);
+        $saved = $user->profile->fresh()->getRawOriginal('socials');
+
+        $response = $this->get(route('profile.show', $user->profile->slug))->assertOk()
+            ->assertDontSee('array-social-marker')->assertDontSee('javascript:alert(1)', false)
+            ->assertDontSee('unsafe-social-marker')->assertDontSee('unsupported-social-marker');
+        $xpath = $this->xpath($response->getContent());
+        $this->assertCount(0, $xpath->query('//*[contains(concat(" ",normalize-space(@class)," ")," profile-socials ")]'));
+        $this->assertSame($saved, $user->profile->fresh()->getRawOriginal('socials'));
+        $this->assertSame($socials, $user->profile->fresh()->socials);
+        Http::assertNothingSent();
     }
 }

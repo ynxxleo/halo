@@ -19,6 +19,7 @@ ROOT = Path(os.environ.get("MYGEE_RELEASE_ROOT", Path(__file__).resolve().parent
 SCRIPT = ROOT / "scripts/apply-onboarding-final-payment.php"
 CALLBACK_RELEASE = "4c73efa65a05c91189116c877750d523f690ff44"
 SUBSCRIPTION_RELEASE = "62d4885dd9c7bce9490533233154e150f80e913d"
+FINAL_RELEASE = "517faedd937c9ea6867e731ed67a684c1257a8b8"
 RECURRING_TABLES = ("recurring_plan_prices", "recurring_subscriptions", "recurring_billing_receipts")
 
 
@@ -49,7 +50,7 @@ class FinalPaymentInstallerFixture:
         script = SCRIPT.read_text()
         body = re.search(r"\$files = \[(.*?)\];", script, re.S).group(1)
         self.files = dict(re.findall(r"'([^']+)' => '([a-f0-9]{64})'", body))
-        self.assertEqual(len(self.files), 31, "The final-payment runtime manifest must contain the complete scoped update.")
+        self.assertEqual(len(self.files), 32, "The final-payment runtime manifest must contain the complete scoped update.")
         migration_body = re.search(r"\$migrations = \[(.*?)\];", script, re.S).group(1)
         self.migrations = re.findall(r"'([^']+\.php)'", migration_body)
         self.assertEqual(len(self.migrations), 3)
@@ -127,10 +128,12 @@ class FinalPaymentInstallerFixture:
         self.originals = {name: (self.app / name).read_bytes() if (self.app / name).exists() else None for name in self.files}
         self.identity = [sha(self.app / ".env"), sha(self.app / "bootstrap/cache/config.php"), (self.app / ".git/HEAD").read_text()]
         with sqlite3.connect(self.db) as db:
-            if self.baseline == SUBSCRIPTION_RELEASE:
+            if self.baseline in (SUBSCRIPTION_RELEASE, FINAL_RELEASE):
                 self.seed_recurring(db)
+            if self.baseline == FINAL_RELEASE:
+                db.execute("update users set onboarding_plan_id=(select id from plans where slug='glow'),onboarding_billing_interval='year'")
             tables = ("plans", "users", "profiles", "plan_subscriptions")
-            if self.baseline == SUBSCRIPTION_RELEASE:
+            if self.baseline in (SUBSCRIPTION_RELEASE, FINAL_RELEASE):
                 tables += RECURRING_TABLES
             self.before = {}
             for table in tables:
@@ -221,7 +224,7 @@ class FinalPaymentInstallerFixture:
             self.assertEqual(db.execute("select count(*) from migrations where migration in (" + placeholders + ")", self.migration_names).fetchone()[0], 3)
             old_user_columns = self.before["users"][0]
             new_columns = [c for c in db.execute("pragma table_info(users)") if c[1] not in old_user_columns]
-            self.assertEqual({column[1] for column in new_columns}, {"onboarding_plan_id", "onboarding_billing_interval"})
+            self.assertEqual({column[1] for column in new_columns}, {"onboarding_plan_id", "onboarding_billing_interval"} - set(old_user_columns))
             for column in new_columns:
                 self.assertEqual(column[3], 0, column[1] + " must be nullable")
                 self.assertIsNone(db.execute('select "' + column[1] + '" from users').fetchone()[0], column[1])
@@ -276,6 +279,8 @@ class FinalPaymentInstallerFixture:
         self.assert_installed()
 
     def test_partial_additive_selection_migration_is_retryable(self):
+        if self.baseline == FINAL_RELEASE:
+            self.skipTest("The selection migration is already installed on this baseline.")
         # MySQL can retain the first nullable column when later DDL fails.
         # Simulate that valid additive state without pretending its journal ran.
         with sqlite3.connect(self.db) as db:
@@ -389,6 +394,10 @@ class FinalPaymentFromCallbackTest(FinalPaymentInstallerFixture, unittest.TestCa
 class FinalPaymentFromSubscriptionsTest(FinalPaymentInstallerFixture, unittest.TestCase):
     baseline = SUBSCRIPTION_RELEASE
 
+
+
+class SocialFirstFromFinalPaymentTest(FinalPaymentInstallerFixture, unittest.TestCase):
+    baseline = FINAL_RELEASE
 
 if __name__ == "__main__":
     unittest.main()
