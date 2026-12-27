@@ -377,7 +377,7 @@ Then test these browser flows:
 5. Add, edit, and remove a product.
 6. Open the public storefront in a private browser window.
 7. Create a test order and confirm it is marked pending while the manual payment driver is active.
-8. Reserve a Contactless NFC card and confirm it appears in the dashboard.
+8. Reserve a Contactless card and confirm it appears in the dashboard.
 9. Sign in through `/admin/login` with a real administrator account.
 10. Request a password reset and confirm that the email arrives.
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="MyGee by Contactless. Great connections, one simple tap. Share your profile, links and contact details with a premium NFC card.">
+  <meta name="description" content="MyGee by Contactless. Great connections, one simple tap. Share your profile, links and contact details with a premium card.">
   <title>MyGee by Contactless — Great connections. One simple tap.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,7 +22,7 @@
       <div>
         <span class="kicker">Meet Contactless</span>
         <h2>Your MyGee,<br>in your hand.</h2>
-        <p>One premium NFC card that shares your live profile with a tap. Order the card, build your page with MyGee AI, and update it forever.</p>
+        <p>One premium card that shares your live profile with a tap. Order the card, build your page with MyGee AI, and update it forever.</p>
         <a class="pill pill-blue" href="{{ route('contactless') }}">Explore the card <span>↗</span></a>
       </div>
       <div class="landing-nfc-card">
@@ -51,9 +51,9 @@
 
     <section class="marketing-feature-section">
       <div class="marketing-section-head"><span class="kicker">Everything in one place</span><h2>Built for the whole journey.</h2><p>Start with a conversation, publish a page, grow an audience, sell products, and share it in person without stitching together five different tools.</p></div>
-      <div class="marketing-card-grid"><article><span>01</span><h3>MyGee AI onboarding</h3><p>Describe your work in plain language. MyGee turns the conversation into a structured profile you can review before publishing.</p></article><article><span>02</span><h3>Creator commerce</h3><p>List digital products, physical goods, or services in naira. Track inventory and customer orders from one dashboard.</p></article><article><span>03</span><h3>Audience ownership</h3><p>Collect subscribers, understand link performance, export your contacts, and build relationships beyond an algorithm.</p></article><article><span>04</span><h3>Contactless sharing</h3><p>Connect a premium NFC card to your live page, direct URL, or contact card and change the destination whenever you need.</p></article></div>
+      <div class="marketing-card-grid"><article><span>01</span><h3>MyGee AI onboarding</h3><p>Describe your work in plain language. MyGee turns the conversation into a structured profile you can review before publishing.</p></article><article><span>02</span><h3>Creator commerce</h3><p>List digital products, physical goods, or services in naira. Track inventory and customer orders from one dashboard.</p></article><article><span>03</span><h3>Audience ownership</h3><p>Collect subscribers, understand link performance, export your contacts, and build relationships beyond an algorithm.</p></article><article><span>04</span><h3>Contactless sharing</h3><p>Connect a premium card to your live page, direct URL, or contact card and change the destination whenever you need.</p></article></div>
     </section>
-    <section class="marketing-steps" id="how-it-works"><div><span class="kicker">From idea to live</span><h2>Three steps.<br>One useful link.</h2></div><ol><li><b>Tell MyGee about you</b><p>Share your name, goals, audience, key links, and visual direction.</p></li><li><b>Review and refine</b><p>Edit every link, social account, phone number, product, color, and detail.</p></li><li><b>Publish and learn</b><p>Share your URL or NFC card and use real engagement data to improve it.</p></li></ol></section>
+    <section class="marketing-steps" id="how-it-works"><div><span class="kicker">From idea to live</span><h2>Three steps.<br>One useful link.</h2></div><ol><li><b>Tell MyGee about you</b><p>Share your name, goals, audience, key links, and visual direction.</p></li><li><b>Review and refine</b><p>Edit every link, social account, phone number, product, color, and detail.</p></li><li><b>Publish and learn</b><p>Share your URL or card and use real engagement data to improve it.</p></li></ol></section>
     <section class="marketing-cta"><div><span class="kicker">Ready when you are</span><h2>Your next introduction can do more.</h2><p>Create a free MyGee or talk to our team about Contactless and Studio plans.</p></div><div>@auth<a class="pill pill-dark" href="{{ route('dashboard') }}">Open {{ strtok(auth()->user()->name,' ') }}’s dashboard ↗</a>@else<a class="pill pill-dark" href="{{ route('register') }}">Create my MyGee ↗</a>@endauth<a class="underlink" href="{{ route('contact') }}">Contact us</a></div></section>
   </main>
 

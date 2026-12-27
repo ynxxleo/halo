@@ -9,7 +9,7 @@
              src="/assets/contactless/mygee-contactless-hero-v1.webp"
              srcset="/assets/contactless/mygee-contactless-hero-v1-960.webp 960w, /assets/contactless/mygee-contactless-hero-v1.webp 1536w"
              sizes="100vw" width="1536" height="1024"
-             alt="A woman holding a matte-black MyGee Contactless NFC business card toward you."
+             alt="A woman holding a matte-black MyGee Contactless business card toward you."
              fetchpriority="high" decoding="async">
     </div>
 
@@ -45,7 +45,7 @@
         <div class="campaign-copy">
             <p class="campaign-eyebrow">A SMALL CARD. A WORLD OF POSSIBILITIES.</p>
             <h1 id="campaign-title">Great<br>connections.<span>One simple tap.</span></h1>
-            <p class="campaign-description"><span class="campaign-description-intro">You bring the hello. We make it last.<br></span>Share your details, links and MyGee profile<br class="campaign-desktop-break"> with one beautifully simple NFC card.</p>
+            <p class="campaign-description"><span class="campaign-description-intro">You bring the hello. We make it last.<br></span>Share your details, links and MyGee profile<br class="campaign-desktop-break"> with one beautifully simple card.</p>
             <div class="campaign-actions">
                 <a class="campaign-cta" href="{{ $orderUrl }}">
                     <span class="campaign-cta-label">Get your MyGee card</span>
