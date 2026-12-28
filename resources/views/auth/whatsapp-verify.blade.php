@@ -1,1 +1,23 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verify WhatsApp — MyGee</title><link href="/css/app.css" rel="stylesheet">@include('partials.brand-head')</head><body><main class="auth-page"><section class="auth-art"><img src="/assets/creator/halo-bento-abstract-v1.png" alt=""></section><section class="auth-main"><a class="app-brand" href="{{ route('home') }}">@include('partials.brand-mark') MyGee</a><div class="auth-box"><h1>Check WhatsApp.</h1><p>Enter the six-digit code MyGee sent you. It expires after 10 minutes.</p>@if($errors->any())<div class="aside-tip">{{ $errors->first() }}</div>@endif<form method="POST" action="{{ route('login.whatsapp.verify.store') }}">@csrf<div class="form-field"><label>Code</label><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div><button class="primary-btn purple wide">Verify and sign in →</button></form></div></section></main><script src="/js/theme.js?v=mygee-1"></script></body></html>
+@extends('layouts.public-workspace')
+@section('title', 'Verify WhatsApp — MyGee')
+@section('description', 'Enter your WhatsApp code to continue to MyGee.')
+@section('public-class', 'public-utility-page')
+@push('styles')<link rel="stylesheet" href="/css/public-utility-pages.css?v=utility-1">@endpush
+@section('content')
+<section class="utility-verification-grid">
+    <div class="utility-verification-form">
+        <span class="utility-icon">@include('partials.public-profile-icon',['icon'=>'connect'])</span>
+        <span class="utility-eyebrow">YOUR MYGEE IS RIGHT HERE</span>
+        <h1>Check WhatsApp.</h1><p>Enter the six-digit code MyGee sent you. It expires after 10 minutes.</p>
+        @if(session('status'))<div class="utility-status" role="status">{{ session('status') }}</div>@endif
+        @if($errors->any())<div class="utility-error" role="alert">{{ $errors->first() }}</div>@endif
+        <form method="POST" action="{{ route('login.whatsapp.verify.store') }}">@csrf
+            <div class="form-field"><label for="whatsapp-verification-code">Verification code</label><input class="utility-otp-input" id="whatsapp-verification-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" placeholder="000000" required autofocus aria-describedby="whatsapp-code-help" @error('code') aria-invalid="true" @enderror><small id="whatsapp-code-help">Use the latest code in your WhatsApp messages.</small></div>
+            <button class="primary-btn wide" type="submit">Verify and sign in @include('partials.workspace-icon',['icon'=>'arrow'])</button>
+        </form>
+        <p class="utility-form-note">Need another code? <a href="{{ route('login.whatsapp') }}">Start WhatsApp sign-in again</a>.</p>
+        <a class="utility-back-link" href="{{ route('login') }}">Use email and password @include('partials.workspace-icon',['icon'=>'arrow'])</a>
+    </div>
+    @include('partials.utility-verification-panel')
+</section>
+@endsection

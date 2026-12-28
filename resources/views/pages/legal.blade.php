@@ -1,21 +1,13 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>{{ $title }} — MyGee</title>
-    <link rel="stylesheet" href="/css/app.css">
-@include('partials.brand-head')</head>
-<body>
-<div class="page-preloader" aria-hidden="true"><div class="preloader-inner"><span class="preloader-brand">@include('partials.brand-mark') MyGee</span><span class="preloader-line"></span></div></div>
-<main class="legal-shell">
-    <nav class="legal-nav"><a class="app-brand" href="{{ route('home') }}">@include('partials.brand-mark') MyGee</a><a class="ghost-btn" href="{{ route('contact') }}">Contact us</a></nav>
-    <article class="legal-document">
-        <span class="kicker">MyGee policies</span>
-        <h1>{{ $title }}</h1>
-        <p class="legal-updated">Last updated: 31 July 2026</p>
-
-        @if($document === 'terms')
+@extends('layouts.public-workspace')
+@section('title', $title.' — MyGee')
+@section('description', 'MyGee policies and information. Find the details you need and contact our team for help.')
+@section('public-class', 'public-utility-page')
+@push('styles')<link rel="stylesheet" href="/css/public-utility-pages.css?v=utility-1">@endpush
+@section('content')
+<header class="utility-document-hero"><span class="utility-eyebrow">MYGEE POLICIES</span><h1>{{ $title }}</h1><p class="legal-updated">Last updated: 31 July 2026</p></header>
+<nav class="utility-policy-tabs" aria-label="MyGee policies">@foreach(['terms'=>'Terms of Service','legal'=>'Legal & privacy','copyright'=>'Copyright'] as $policyRoute=>$policyLabel)<a href="{{ route($policyRoute) }}" @if(request()->routeIs($policyRoute)) aria-current="page" @endif>{{ $policyLabel }}</a>@endforeach</nav>
+<div class="utility-document-layout"><article class="legal-document utility-policy-document">
+@if($document === 'terms')
             <h2>Using MyGee</h2>
             <p>By creating an account or using MyGee, you agree to use the platform lawfully, provide accurate account information, and keep your login credentials secure. You remain responsible for the links, products, files, descriptions, and other content you publish.</p>
             <h2>Commerce and payments</h2>
@@ -41,10 +33,5 @@
             <h2>Copyright reports</h2>
             <p>If you believe content on MyGee infringes your rights, send a report through the contact page with the protected work, the relevant MyGee URL, your contact information, and a good-faith statement describing the issue.</p>
         @endif
-
-        <div class="legal-contact"><h2>Questions?</h2><p>Contact the MyGee team for policy, account, or rights-related enquiries.</p><a class="primary-btn purple" href="{{ route('contact') }}">Contact MyGee ↗</a></div>
-    </article>
-</main>
-<script src="/js/theme.js?v=mygee-1"></script>
-</body>
-</html>
+</article><aside class="utility-document-help"><div class="legal-contact"><h2>Questions?</h2><p>Contact the MyGee team for policy, account, or rights-related enquiries.</p><a class="primary-btn purple" href="{{ route('contact') }}">Contact MyGee ↗</a></div></aside></div>
+@endsection

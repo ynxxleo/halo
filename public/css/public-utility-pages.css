@@ -1,0 +1,101 @@
+/* Verification and policy pages share the public workspace surfaces and dock. */
+.mygee-public-workspace .utility-verification-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin: 36px 0 12px; }
+.mygee-public-workspace .utility-verification-grid > * { min-width: 0; }
+.mygee-public-workspace .utility-verification-form { padding: clamp(26px, 4vw, 64px); border: 1px solid #ffffffb3; border-radius: 26px; background: var(--public-surface); }
+.mygee-public-workspace .utility-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 28px; border: 1px solid var(--public-line); border-radius: 17px; background: var(--public-input); color: #32634e; }
+.mygee-public-workspace .utility-icon svg { width: 25px; height: 25px; }
+.mygee-public-workspace .utility-eyebrow { display: block; font-size: 10px; font-weight: 500; line-height: 1.8; letter-spacing: .14em; }
+.mygee-public-workspace .utility-verification-form .utility-eyebrow { color: var(--public-muted); }
+.mygee-public-workspace .utility-verification-form h1 { margin: 16px 0; font-size: clamp(30px, 3.2vw, 45px); font-weight: 500; line-height: 1.08; letter-spacing: -.055em; }
+.mygee-public-workspace .utility-intro { margin: 0 0 28px; color: var(--public-muted); font-size: 14px; line-height: 1.8; }
+.mygee-public-workspace .utility-intro strong { color: var(--public-ink); font-weight: 500; }
+.mygee-public-workspace .utility-verification-form .form-field { margin: 24px 0; }
+.mygee-public-workspace .utility-verification-form .form-field label { display: block; margin-bottom: 9px; }
+.mygee-public-workspace .utility-verification-form .form-field small { display: block; margin-top: 10px; color: var(--public-muted); font-size: 12px; line-height: 1.7; }
+.mygee-public-workspace .utility-verification-form .utility-otp-input { min-height: 68px; padding: 14px; font-size: clamp(22px, 2.6vw, 30px); font-variant-numeric: tabular-nums; letter-spacing: .26em; }
+.mygee-public-workspace .utility-verification-form input[aria-invalid="true"] { border-color: #bd5454; }
+.mygee-public-workspace .utility-verification-form .wide { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; }
+.mygee-public-workspace .utility-verification-form .primary-btn { border-color: #123b2e; background: #123b2e; color: #fff; }
+.mygee-public-workspace .utility-verification-form .primary-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+.mygee-public-workspace .utility-resend-form { margin-top: 12px; }
+.mygee-public-workspace .utility-back-link { display: inline-flex; align-items: center; gap: 12px; margin-top: 24px; color: var(--public-muted); font-size: 12px; line-height: 1.8; }
+.mygee-public-workspace .utility-back-link svg { width: 16px; height: 16px; flex-shrink: 0; }
+.mygee-public-workspace .utility-form-note { margin-top: 18px; color: var(--public-muted); font-size: 12px; line-height: 1.8; }
+.mygee-public-workspace .utility-form-note a { color: var(--public-ink); text-decoration: underline; text-underline-offset: 3px; }
+.mygee-public-workspace :is(.utility-status, .utility-error) { margin: 20px 0; padding: 13px 16px; border: 1px solid; border-radius: 13px; font-size: 13px; line-height: 1.7; }
+.mygee-public-workspace .utility-status { background: #e2f1e9; border-color: #a9c9b8; color: #204f38; }
+.mygee-public-workspace .utility-error { background: #fbe9e9; border-color: #e4baba; color: #813737; }
+.mygee-public-workspace .utility-verification-panel { position: relative; display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; padding: clamp(26px, 3.8vw, 54px); border: 1px solid #ffffff26; border-radius: 26px; background: radial-gradient(ellipse at 95% 0, #4b756244, transparent 65%), #123b2e; color: #fff; }
+.mygee-public-workspace .utility-verification-panel > * { position: relative; }
+.mygee-public-workspace .utility-verification-panel .utility-eyebrow { color: #c2d7cb; }
+.mygee-public-workspace .utility-verification-art { display: grid; place-items: center; width: 104px; height: 104px; margin: 34px 0; border: 1px solid #ffffff33; border-radius: 28px; background: #ffffff0a; transform: rotate(-8deg); color: #cbe2c6; }
+.mygee-public-workspace .utility-verification-art svg { width: 60px; height: 60px; }
+.mygee-public-workspace .utility-verification-panel h2 { max-width: 420px; margin: 0 0 18px; font-size: clamp(27px, 3vw, 40px); font-weight: 500; line-height: 1.15; letter-spacing: -.05em; }
+.mygee-public-workspace .utility-verification-panel p { max-width: 340px; margin: 0; color: #c7d8cf; font-size: 13px; line-height: 1.8; }
+.mygee-public-workspace .utility-feature-preview { display: grid; gap: 12px; width: 100%; margin: 28px 0; padding: 20px; border: 1px solid #ffffff26; border-radius: 18px; background: #ffffff08; }
+.mygee-public-workspace .utility-feature-preview span { display: flex; align-items: center; gap: 13px; color: #d7e6dd; font-size: 12px; }
+.mygee-public-workspace .utility-feature-preview svg { width: 19px; height: 19px; flex-shrink: 0; }
+.mygee-public-workspace .utility-panel-link { display: inline-flex; align-items: center; gap: 14px; margin-top: auto; color: #fff; font-size: 12px; line-height: 1.8; }
+.mygee-public-workspace .utility-panel-link svg { width: 18px; height: 18px; }
+.mygee-public-workspace .utility-document-hero { margin: 36px 0 24px; padding: 40px; border-radius: 26px; background: #123b2e; color: #fff; }
+.mygee-public-workspace .utility-document-hero .utility-eyebrow { color: #c2d7cb; }
+.mygee-public-workspace .utility-document-hero h1 { margin: 18px 0 24px; color: #fff; font-size: clamp(34px, 4.5vw, 62px); font-weight: 500; line-height: 1.1; letter-spacing: -.055em; }
+.mygee-public-workspace .utility-document-hero .legal-updated { margin: 0; color: #c7d8cf; font-size: 12px; line-height: 1.8; }
+.mygee-public-workspace .utility-policy-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+.mygee-public-workspace .utility-policy-tabs a { display: inline-flex; align-items: center; min-height: 42px; padding: 10px 17px; border: 1px solid var(--public-line); border-radius: 999px; background: var(--public-surface); color: var(--public-muted); font-size: 12px; line-height: 1.6; }
+.mygee-public-workspace .utility-policy-tabs a[aria-current="page"] { border-color: #123b2e; background: #123b2e; color: #fff; }
+.mygee-public-workspace .utility-document-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, .35fr); align-items: start; gap: 24px; }
+.mygee-public-workspace .utility-document-layout > * { min-width: 0; }
+.mygee-public-workspace .utility-policy-document { max-width: none; margin: 0; padding: 36px; border: 1px solid #ffffffb3; border-radius: 26px; background: var(--public-surface); }
+.mygee-public-workspace .utility-policy-document h2 { margin: 30px 0 12px; color: var(--public-ink); font-size: 22px; font-weight: 500; line-height: 1.3; letter-spacing: -.035em; }
+.mygee-public-workspace .utility-policy-document h2:first-child { margin-top: 0; }
+.mygee-public-workspace .utility-policy-document p { margin: 0; color: var(--public-muted); font-size: 14px; line-height: 1.9; }
+.mygee-public-workspace .utility-document-help .legal-contact { margin: 0; padding: 26px; border: 1px solid var(--public-line); border-radius: 24px; background: var(--public-surface); color: var(--public-ink); }
+.mygee-public-workspace .utility-document-help .legal-contact h2 { margin: 0 0 14px; font-size: 23px; font-weight: 500; letter-spacing: -.04em; }
+.mygee-public-workspace .utility-document-help .legal-contact p { margin: 0 0 22px; color: var(--public-muted); font-size: 13px; line-height: 1.8; }
+.mygee-public-workspace .utility-document-help .legal-contact .primary-btn { display: inline-flex; align-items: center; justify-content: center; background: #123b2e; border-color: #123b2e; color: #fff; }
+html[data-theme="dark"] .mygee-public-workspace .utility-verification-form .primary-btn { border-color: #aecdbb; background: #123b2e; color: #fff; }
+html[data-theme="dark"] .mygee-public-workspace .utility-verification-form .ghost-btn { border-color: var(--public-line); background: var(--public-input); color: var(--public-ink); }
+html[data-theme="dark"] .mygee-public-workspace .utility-document-help .legal-contact .primary-btn { border-color: #aecdbb; background: #123b2e; color: #fff; }
+html[data-theme="dark"] .mygee-public-workspace .utility-icon { color: #b2d3c1; }
+html[data-theme="dark"] .mygee-public-workspace :is(.utility-verification-form, .utility-policy-document) { border-color: var(--public-line); }
+html[data-theme="dark"] .mygee-public-workspace .utility-status { background: #18382c; border-color: #385e4b; color: #c5e7d4; }
+html[data-theme="dark"] .mygee-public-workspace .utility-error { background: #48282b; border-color: #795054; color: #f6c7c7; }
+@media (max-width: 1100px) {
+    .mygee-public-workspace .utility-document-layout { grid-template-columns: minmax(0, 1fr); }
+    .mygee-public-workspace .utility-verification-grid { gap: 18px; }
+    .mygee-public-workspace .utility-verification-form, .mygee-public-workspace .utility-verification-panel { padding: 28px; }
+}
+@media (max-width: 800px) {
+    .mygee-public-workspace .utility-verification-grid { grid-template-columns: minmax(0, 1fr); margin-top: 26px; }
+    .mygee-public-workspace .utility-verification-panel { padding: 30px; }
+    .mygee-public-workspace .utility-verification-art { width: 72px; height: 72px; margin: 26px 0; border-radius: 21px; }
+    .mygee-public-workspace .utility-verification-art svg { width: 42px; height: 42px; }
+    .mygee-public-workspace .utility-verification-panel p { max-width: 460px; }
+}
+@media (max-width: 620px) {
+    .mygee-public-workspace .utility-verification-grid { margin-top: 22px; gap: 16px; }
+    .mygee-public-workspace .utility-verification-form, .mygee-public-workspace .utility-verification-panel { padding: 22px; border-radius: 22px; }
+    .mygee-public-workspace .utility-icon { margin-bottom: 23px; }
+    .mygee-public-workspace .utility-verification-form h1 { font-size: 31px; }
+    .mygee-public-workspace .utility-intro { font-size: 13px; }
+    .mygee-public-workspace .utility-verification-form .utility-otp-input { min-height: 62px; font-size: 24px; letter-spacing: .2em; }
+    .mygee-public-workspace .utility-verification-panel h2 { font-size: 28px; }
+    .mygee-public-workspace .utility-feature-preview { padding: 16px; }
+    .mygee-public-workspace .utility-document-hero { margin-top: 24px; padding: 26px 22px; border-radius: 22px; }
+    .mygee-public-workspace .utility-document-hero h1 { font-size: 34px; }
+    .mygee-public-workspace .utility-policy-tabs { gap: 8px; }
+    .mygee-public-workspace .utility-policy-tabs a { padding: 9px 13px; font-size: 11px; }
+    .mygee-public-workspace .utility-policy-document { padding: 24px 22px; border-radius: 22px; }
+    .mygee-public-workspace .utility-policy-document h2 { font-size: 21px; }
+    .mygee-public-workspace .utility-policy-document p { font-size: 13px; }
+    .mygee-public-workspace .utility-document-help .legal-contact { padding: 22px; }
+}
+@media (max-width: 370px) {
+    .mygee-public-workspace .utility-verification-form, .mygee-public-workspace .utility-verification-panel { padding: 18px; }
+    .mygee-public-workspace .utility-verification-form h1 { font-size: 28px; }
+    .mygee-public-workspace .utility-verification-form .utility-otp-input { padding-inline: 10px; font-size: 22px; }
+    .mygee-public-workspace .utility-document-hero, .mygee-public-workspace .utility-policy-document { padding: 22px 18px; }
+    .mygee-public-workspace .utility-document-hero h1 { font-size: 29px; }
+    .mygee-public-workspace .utility-feature-preview { padding: 13px; }
+}

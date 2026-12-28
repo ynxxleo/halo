@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\View\View;
 use App\Services\ProductCreationConversation;
+use App\Services\AccountBusinessIntents;
 
 class HaloAssistantController extends Controller
 {
@@ -22,21 +23,23 @@ class HaloAssistantController extends Controller
         ]);
     }
 
-    public function message(Request $request,ProductCreationConversation $productConversation):JsonResponse
+    public function message(Request $request,ProductCreationConversation $productConversation,AccountBusinessIntents $businessIntents):JsonResponse
     {
         $data=$request->validate(['content'=>['required','string','max:3000']]);
         $user=$request->user();
         HaloAssistantMessage::create(['user_id'=>$user->id,'role'=>'user','content'=>$data['content']]);
         $context=$this->accountContext($user);
         $isTransactionDocument=$this->isTransactionDocumentRequest($data['content']);
-        $commerceAction=$productConversation->handle($user,$data['content']);
-        $accountAction=$this->handleAccountAction($user,$data['content']);
-        $reply=($commerceAction['reply']??null) ?? $accountAction
+        $businessAction=$isTransactionDocument?null:$businessIntents->handle($user,$data['content']);
+        $commerceAction=($businessAction||$isTransactionDocument)?null:$productConversation->handle($user,$data['content']);
+        $accountAction=($businessAction||$commerceAction||$isTransactionDocument)?null:$this->handleAccountAction($user,$data['content']);
+        $action=$businessAction['action']??$commerceAction['action']??null;
+        $reply=($businessAction['reply']??$commerceAction['reply']??null) ?? $accountAction
             ?? ($isTransactionDocument
             ? 'Of course — I’ve prepared your complete transaction report as a CSV file. It includes only orders from your MyGee account, and you can open it in Excel or Google Sheets.'
             : ($this->todaySalesReply($data['content'],$context) ?? $this->openAIReply($user,$data['content'],$context)));
-        HaloAssistantMessage::create(['user_id'=>$user->id,'role'=>'assistant','content'=>$reply,'model'=>config('services.openai.model'),'metadata'=>['context_generated_at'=>now()->toIso8601String(),'action'=>$commerceAction['action']??null]]);
-        return response()->json(['reply'=>$reply,'action'=>$commerceAction['action']??null,'attachment'=>$isTransactionDocument?[
+        HaloAssistantMessage::create(['user_id'=>$user->id,'role'=>'assistant','content'=>$reply,'model'=>config('services.openai.model'),'metadata'=>['context_generated_at'=>now()->toIso8601String(),'action'=>$action]]);
+        return response()->json(['reply'=>$reply,'action'=>$action,'attachment'=>$isTransactionDocument?[
             'url'=>route('halo-ai.transactions'),
             'label'=>'Download transaction report',
             'filename'=>'mygee-transactions-'.now()->format('Y-m-d').'.csv',
@@ -130,12 +133,12 @@ class HaloAssistantController extends Controller
     private function openAIReply($user,string $question,array $context):string
     {
         if(!config('services.openai.key'))return $this->localReply($question,$context);
-        $history=$user->haloAssistantMessages()->latest()->limit(12)->get()->reverse()->map(fn($m)=>['role'=>$m->role,'content'=>$m->content])->values()->all();
+        $history=$user->haloAssistantMessages()->latest('id')->limit(12)->get()->reverse()->map(fn($m)=>['role'=>$m->role,'content'=>$m->content])->values()->all();
         try{
             $response=Http::withToken(config('services.openai.key'))->acceptJson()->timeout(45)->retry(2,500)->post('https://api.openai.com/v1/responses',[
                 'model'=>config('services.openai.model','gpt-5.6-luna'),
                 'instructions'=>'You are MyGee, a warm, capable and thoughtful assistant for creator businesses. Speak naturally, politely, and with quiet confidence—never robotic or overly enthusiastic. Address the user by first name when it feels natural. Answer account questions only from the supplied account snapshot; never invent revenue, sales, customers, or performance. Clearly distinguish account facts from recommendations. For growth questions, give practical, ethical experiments tailored to the available data and never promise virality. Use Nigerian naira for money. Keep private data private. If a request is unclear, ask one helpful follow-up question. Keep answers easy to scan and usually under 250 words. Format longer answers in clean Markdown: begin with one short summary sentence, use short headings only when helpful, put each numbered or bulleted item on its own line, leave a blank line between sections, and never place an entire list in one paragraph. Do not use tables unless the user asks for one.',
-                'input'=>array_merge([['role'=>'developer','content'=>'Current account snapshot: '.json_encode($context)]],$history,[['role'=>'user','content'=>$question]]),
+                'input'=>array_merge([['role'=>'developer','content'=>'Current account snapshot: '.json_encode($context)]],$history),
                 'reasoning'=>['effort'=>'low'],'text'=>['verbosity'=>'medium'],
                 'safety_identifier'=>hash('sha256','halo-user-'.$user->id),
             ])->throw()->json();
