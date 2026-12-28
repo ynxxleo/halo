@@ -38,14 +38,14 @@ class AssistantIntentInstallerTest(unittest.TestCase):
     def tearDown(self):
         self.scratch.cleanup()
     def run_install(self, script=SCRIPT):
-        return subprocess.run(['php', str(script), str(self.app), str(self.payload), str(self.backups)], capture_output=True, text=True)
+        return subprocess.run(['php', '-d', 'disable_functions=proc_open,exec,shell_exec,system,passthru,popen', str(script), str(self.app), str(self.payload), str(self.backups)], capture_output=True, text=True)
     def preserved(self):
         self.assertEqual(self.identity, [sha(self.app / n) for n in ['.env', 'bootstrap/cache/config.php', '.git/HEAD', '.git/refs/heads/server']])
         self.assertTrue((self.app / 'storage').is_symlink()); self.assertEqual((self.storage / 'sentinel').read_text(), 'customer uploads stay')
     def preceding_files(self):
         for name, content in self.before.items():
             self.assertEqual((self.app / name).read_bytes() if (self.app / name).exists() else None, content, name)
-    def test_install_is_scoped_private_linted_and_idempotent_without_bootstrapping(self):
+    def test_install_is_scoped_linted_and_idempotent_with_php_subprocesses_disabled(self):
         run = self.run_install(); self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         for name, digest in self.files.items():
             self.assertEqual(sha(self.app / name), digest); self.assertEqual((self.app / name).stat().st_mode & 0o777, 0o644)

@@ -73,10 +73,15 @@ function assistantIntentPublish(string $source,string $destination,int $mode,str
     }finally{if(is_file($temporary))unlink($temporary);}
 }
 function assistantIntentLint(string $path,string $relative): void {
-    $process=proc_open([PHP_BINARY,'-l',$path],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);
-    if(!is_resource($process))throw new RuntimeException('Cannot run PHP lint.');
-    fclose($pipes[0]);stream_get_contents($pipes[1]);fclose($pipes[1]);stream_get_contents($pipes[2]);fclose($pipes[2]);
-    if(proc_close($process)!==0)throw new RuntimeException('PHP lint failed: '.$relative);
+    // Hosting disables PHP subprocess execution. TOKEN_PARSE checks syntax with
+    // the running PHP parser without evaluating the file or launching a process.
+    try {
+        $source=file_get_contents($path);
+        if($source===false)throw new RuntimeException('Cannot read assistant payload.');
+        token_get_all($source,TOKEN_PARSE);
+    } catch (Throwable) {
+        throw new RuntimeException('PHP lint failed: '.$relative);
+    }
 }
 $lock=null;$backup=null;$published=[];$originals=[];
 try{
