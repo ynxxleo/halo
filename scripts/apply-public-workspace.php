@@ -33,8 +33,8 @@ $files = [
     'resources/views/pages/contact.blade.php' => '466f0511604ba8efb4f64c18740c85e83da76064bf40e728afb508a11dc364ca',
     'resources/views/partials/contactless-campaign-hero.blade.php' => 'ee7def74eb1fc0aab48039d72a8f7241a5a9c444fd6cfd67365379b7aee15b4b',
     'resources/views/partials/marketing-nav.blade.php' => '6bcc2d12e284ac3420d073c404d6a8f7862bd38cb5bc4f046b45543698f12e84',
-    'resources/views/layouts/public-workspace.blade.php' => '5e8180e7fc7f94cbecef3ee81e6495020c78be3e4d6f5533182e97d28eba1325',
-    'public/css/marketing-workspace.css' => '9416878061537d481aada4bd427920f4d5f49000087588f3056ff25d9da37117',
+    'resources/views/layouts/public-workspace.blade.php' => '84ccb2a1b1fbe3784c014d5c52fb23c8575eee6591a932739b3185ba56ce48c6',
+    'public/css/marketing-workspace.css' => 'b0a1616a87340c19cdd14cb1eae2a57cdd610a685a561e053c733af3a6e3532b',
     'public/js/public-workspace.js' => '7121d1e2e16fdb82c348688b757adda761f700b7fbb15c2a9bdb428f2f165e94',
 ];
 $requiredExisting = ['resources/views/pages/index.blade.php', 'resources/views/pages/product.blade.php', 'resources/views/pages/templates.blade.php', 'resources/views/pages/pricing.blade.php', 'resources/views/pages/contactless.blade.php', 'resources/views/pages/contact.blade.php', 'resources/views/partials/contactless-campaign-hero.blade.php', 'resources/views/partials/marketing-nav.blade.php'];
@@ -47,6 +47,8 @@ $baselines = [
     'resources/views/pages/contact.blade.php' => ['0a0b762eeb9d9cc55d8a7fa203d122539742f7dd7d774854f4b2970fe6b9e506'],
     'resources/views/partials/contactless-campaign-hero.blade.php' => ['b4863edc5c14864ad0a7257ac5e17d34f28d5f87a37f4cf9533be31aa1dc5e1b', '527980810b05fe8abc3b00bb249ccbea160e7cef59d1f3dd387930021c89c666'],
     'resources/views/partials/marketing-nav.blade.php' => ['deb75189fc1194df69ab53ea24e52cad29eb4f4d688e6d00dac0e65c03b90f40'],
+    'public/css/marketing-workspace.css' => ['9416878061537d481aada4bd427920f4d5f49000087588f3056ff25d9da37117'],
+    'resources/views/layouts/public-workspace.blade.php' => ['5e8180e7fc7f94cbecef3ee81e6495020c78be3e4d6f5533182e97d28eba1325'],
 ];
 $allCurrent = true;
 $originals = []; $published = []; $kernel = null; $lock = null; $backup = null;

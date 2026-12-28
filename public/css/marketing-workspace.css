@@ -124,10 +124,11 @@
 .mygee-public-workspace .form-field :is(input, textarea):focus { border-color: #8798ba; box-shadow: none; }
 .mygee-public-workspace :is(.contact-success, .contact-error, .pricing-notice) { padding: 18px 20px; margin-bottom: 24px; border-radius: 16px; font-size: 13px; line-height: 1.7; }
 
-/* Keep the campaign black while applying the image treatment to the photograph alone. */
-.mygee-public-workspace .contactless-campaign { margin-bottom: 24px; border-color: #ffffff26; background: #050505; color: #fff; }
-.mygee-public-workspace .campaign-image { filter: grayscale(1) brightness(.83) contrast(1.12); }
-.mygee-public-workspace .campaign-visual::after { background: linear-gradient(180deg, #050505 0%, transparent 18%, transparent 82%, #05050570), linear-gradient(90deg, #050505a6, transparent 68%); }
+/* Keep the campaign green while applying the image treatment to the photograph alone. */
+.mygee-public-workspace .contactless-campaign { margin-bottom: 24px; border-color: #ffffff26; background: #123b2e; color: #fff; }
+.mygee-public-workspace .campaign-visual { background: #123b2e; isolation: isolate; }
+.mygee-public-workspace .campaign-image { filter: grayscale(1) brightness(.83) contrast(1.12); mix-blend-mode: screen; }
+.mygee-public-workspace .campaign-visual::after { background: linear-gradient(180deg, #123b2e 0%, transparent 18%, transparent 82%, #123b2e70), linear-gradient(90deg, #123b2ea6, transparent 68%); }
 .mygee-public-workspace .campaign-copy h1 { color: #fff; }
 .mygee-public-workspace .campaign-copy h1 > span { color: #c2c3c6; }
 .mygee-public-workspace :is(.campaign-eyebrow, .campaign-brand small, .campaign-price, .campaign-signoff) { color: #b7b8be; }
@@ -135,9 +136,9 @@
 .mygee-public-workspace .campaign-nav-links a:hover, .mygee-public-workspace .campaign-login:hover { color: #fff; }
 .mygee-public-workspace .campaign-benefits svg { color: #d0d0d4; }
 .mygee-public-workspace .campaign-cta { color: #111; }
-.mygee-public-workspace .campaign-how, .mygee-public-workspace .campaign-price { text-shadow: 0 1px 12px #050505; }
+.mygee-public-workspace .campaign-how, .mygee-public-workspace .campaign-price { text-shadow: 0 1px 12px #123b2e; }
 .mygee-public-workspace .campaign-nav-button { border-color: #ffffff5c; }
-.mygee-public-workspace .campaign-nav { padding-right: 64px; }
+.mygee-public-workspace .campaign-nav { padding-right: 64px; background: #123b2e; }
 .mygee-public-workspace .campaign-copy { padding-right: 10px; }
 .mygee-public-workspace :is(.campaign-cta, .campaign-nav-button):hover { transform: none; }
 
@@ -279,7 +280,7 @@ html[data-theme="dark"] .mygee-public-workspace .mygee-site-footer { --footer-pa
     .mygee-public-workspace.has-floating-nav { --dock-edge: 28px; }
     .mygee-public-workspace :is(.shell, .contactless-campaign, #contactless-content) { width: calc(100% - 24px); margin: 12px auto; border-radius: 26px; }
     .mygee-public-workspace .contactless-campaign { padding-inline: 28px; }
-    .mygee-public-workspace .campaign-visual::after { background: linear-gradient(180deg, #050505, #05050510 14%, transparent 24%, transparent 70%, #05050570); }
+    .mygee-public-workspace .campaign-visual::after { background: linear-gradient(180deg, #123b2e, #123b2e10 14%, transparent 24%, transparent 70%, #123b2e70); }
     .mygee-public-workspace .public-workspace-intro { padding-top: 32px; }
     .mygee-public-workspace .public-workspace-card { padding: 23px; }
     .mygee-public-workspace .public-workspace-card--feature { gap: 24px; }
