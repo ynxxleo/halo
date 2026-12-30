@@ -1,6 +1,6 @@
 # Business assistant language preferences
 
-Status: implemented locally for review. Not deployed or pushed to the production release branch. Production deployment requires the owner's approval.
+Status: the owner approved publishing this upgrade to Git. No production server deployment has been performed.
 
 ## Business settings
 
@@ -46,6 +46,6 @@ HTTP fixtures verify the integration contract, not live model fluency. Before pr
 
 ## Deployment review
 
-Deployment is intentionally pending. After explicit approval, back up the database, apply the migration before resuming the updated workers, refresh application caches, restart the existing queue workers and run staging/production smoke checks with test transactions. Do not drop the column while the updated worker code is still running. A rollback should restore the preceding code and workers before removing the column; removing it discards saved language choices.
+Hosting installation remains pending; the owner requested Git publication only. After separate approval for hosting installation, back up the database, apply the migration before resuming the updated workers, refresh application caches, restart the existing queue workers and run staging/production smoke checks with test transactions. Do not drop the column while the updated worker code is still running. A rollback should restore the preceding code and workers before removing the column; removing it discards saved language choices.
 
 Reference: OpenAI's [prompt engineering guide](https://developers.openai.com/api/docs/guides/prompt-engineering) describes using system instructions to control goals, tone and response behaviour. This implementation reuses that instruction mechanism and the existing model.
