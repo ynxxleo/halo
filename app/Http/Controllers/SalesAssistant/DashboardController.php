@@ -192,6 +192,7 @@ class DashboardController extends Controller
     {
         $user = $this->merchant($r);
         $rules = ['name' => 'required|string|max:80', 'tone' => 'required|in:professional,friendly,casual,luxury,pidgin', 'response_length' => 'required|in:short,medium,long',
+            'language_preference' => 'sometimes|required|string|in:en,pcm,auto',
             'instructions' => 'nullable|string|max:3000', 'greeting' => 'nullable|string|max:1000', 'away_message' => 'nullable|string|max:1000', 'escalation' => 'nullable|string|max:1000', 'resume_minutes' => 'required|integer|min:0|max:10080',
             'business_address' => 'nullable|string|max:600', 'hours_timezone' => 'nullable|timezone', 'hours_open' => 'nullable|date_format:H:i', 'hours_close' => 'nullable|date_format:H:i', 'hours_days' => 'nullable|array', 'hours_days.*' => 'integer|between:0,6',
             'delivery_rates' => 'nullable|array|max:20', 'delivery_rates.*.zone' => 'nullable|string|max:120', 'delivery_rates.*.fee' => 'nullable|integer|min:0|max:1000000'];

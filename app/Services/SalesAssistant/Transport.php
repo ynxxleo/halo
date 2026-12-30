@@ -82,7 +82,7 @@ class Transport
                 $payload['type'] = 'image';
                 $payload['image'] = ['link' => $url, 'caption' => mb_substr((string) $message->body, 0, 1024)];
                 unset($payload['text']);
-            } elseif (config('sales_assistant.interactive_messages') && str_starts_with((string) $message->body, 'Please review your order:') && mb_strlen($message->body) <= 1024 && preg_match('/CONFIRM ([A-F0-9]{10})/', $message->body, $match)) {
+            } elseif (config('sales_assistant.interactive_messages') && CustomerMessages::isCheckoutSummary((string) $message->body) && mb_strlen($message->body) <= 1024 && preg_match('/CONFIRM ([A-F0-9]{10})/', $message->body, $match)) {
                 $payload['type'] = 'interactive';
                 $payload['interactive'] = ['type' => 'button', 'body' => ['text' => $message->body],
                     'action' => ['buttons' => [['type' => 'reply', 'reply' => ['id' => 'CONFIRM '.$match[1], 'title' => 'Confirm order']], ['type' => 'reply', 'reply' => ['id' => 'CANCEL ORDER', 'title' => 'Ask to cancel']]]]];

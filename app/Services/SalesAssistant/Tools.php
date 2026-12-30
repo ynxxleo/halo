@@ -83,7 +83,7 @@ class Tools
             }
             if (in_array($name, ['generate_payment_link', 'verify_payment'])) {
                 if ($name === 'generate_payment_link') {
-                    $result = app(Payments::class)->generate($c, $arguments['order_id']);
+                    $result = app(Payments::class)->generate($c, $arguments['order_id'], $source);
                 } else {
                     $order = $commerce->order($c, $arguments['order_id']);
                     app(Inbox::class)->store($c->connection, ['sales_payment_reference' => $order->payment_reference, 'verification_trigger' => 'customer:'.$source->id]);
@@ -99,7 +99,7 @@ class Tools
 
                     return match ($name) {
                         'get_business_information' => $this->business($c),
-                        'get_business_policies' => ($this->knowledge($c, $arguments['query']) ?: $this->human($c)),
+                        'get_business_policies' => ($this->knowledge($c, $arguments['query']) ?: $this->human($c, $source)),
                         'search_products','recommend_products' => ['products' => $commerce->search($c, $arguments['query'])],
                         'get_product_images' => $this->images($c, $source, $commerce->product($c, $productId)),
                         'request_restock_notification' => app(Followups::class)->restock($c, $commerce->product($c, $productId), $source),
@@ -112,7 +112,7 @@ class Tools
                         'create_order' => $commerce->prepare($c, $source),
                         'get_order_details','get_order_status' => $this->order($c, $arguments['order_id']),
                         'generate_virtual_account' => ['available' => false, 'reason' => 'Dedicated virtual accounts are not configured in the existing payment infrastructure. Request merchant assistance.'],
-                        'request_human_assistance','transfer_conversation_to_human' => $this->human($c),
+                        'request_human_assistance','transfer_conversation_to_human' => $this->human($c, $source),
                         default => ['error' => 'Tool is unavailable.'],
                     };
                 });
@@ -176,11 +176,11 @@ class Tools
         return ['id' => $o->id, 'number' => $o->number, 'total' => (int) $o->total, 'currency' => $o->currency, 'payment_status' => $o->payment_status, 'status' => $o->status, 'fulfillment_status' => $o->fulfillment_status];
     }
 
-    private function human(Conversation $c): array
+    private function human(Conversation $c, Message $source): array
     {
         app(ConversationControl::class)->pause($c, 'assistant_escalation');
 
-        return ['backend_reply' => 'I’ve asked the merchant to help. Automated replies are paused for this conversation.'];
+        return ['backend_reply' => app(CustomerMessages::class)->text($c, 'handoff_tool', source: $source)];
     }
 
     private function images(Conversation $c, Message $source, Product $product): array

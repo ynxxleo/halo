@@ -55,7 +55,7 @@ class Commerce
 
     public function search(Conversation $c, string $query): array
     {
-        $terms = collect(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($query)))->filter(fn ($t) => mb_strlen($t) > 2 && ! in_array($t, ['what', 'have', 'products', 'available', 'please', 'show', 'your', 'the', 'you', 'price', 'want', 'buy', 'recommend', 'need', 'how', 'much']))->take(6)->values();
+        $terms = collect(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($query)))->filter(fn ($t) => mb_strlen($t) > 2 && ! in_array($t, ['what', 'have', 'products', 'available', 'please', 'show', 'your', 'the', 'you', 'price', 'want', 'buy', 'recommend', 'need', 'how', 'much', 'abeg', 'wetin', 'weti', 'dey', 'una', 'wan', 'wey', 'sabi', 'dem', 'fit', 'make', 'this', 'get', 'can', 'stock']))->take(6)->values();
 
         return Product::where('user_id', $c->user_id)->where('is_active', true)
             ->when($terms->isNotEmpty(), fn ($q) => $q->where(function ($q) use ($terms) {
@@ -161,7 +161,7 @@ class Commerce
         $summary = $this->summary($c);
         $details = $cart->details ?? [];
         if ($cart->status === 'ordered') {
-            return ['backend_reply' => 'This cart has already been ordered.'];
+            return ['backend_reply' => app(CustomerMessages::class)->text($c, 'already_ordered', source: $source)];
         }
         if (! $summary['items']) {
             $this->reject('Your cart is empty. Choose a product first.');
@@ -175,9 +175,7 @@ class Commerce
         $quote = ['code' => $code, 'revision' => $cart->revision, 'items' => $summary['items'], 'shipping' => $fee, 'total' => $summary['subtotal'] + $fee,
             'expires_at' => now()->addMinutes(15)->timestamp, 'source_id' => $source->id, 'generation' => $c->generation];
         $cart->update(['quote' => $quote, 'status' => 'quoted']);
-        $lines = collect($summary['items'])->map(fn ($i) => $i['name'].' × '.$i['quantity'].' — NGN '.number_format($i['total']))->join("\n");
-
-        return ['backend_reply' => "Please review your order:\n{$lines}\nSubtotal: NGN ".number_format($summary['subtotal'])."\nDelivery: NGN ".number_format($fee)."\nTotal: NGN ".number_format($quote['total'])."\nCustomer: ".$details['name']."\nReceipt email: ".$details['email']."\nFulfilment: ".($details['method'] ?? 'digital/service')."\nAddress: ".($details['address'] ?? 'Not required')."\n\nTo place this order, send exactly:\nCONFIRM {$code}\nThis quote expires in 15 minutes. No payment has been confirmed."];
+        return ['backend_reply' => app(CustomerMessages::class)->checkout($c, $summary, $quote, $details, $source)];
     }
 
     public function confirm(Conversation $c, Message $source, string $code): array

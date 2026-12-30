@@ -6,6 +6,7 @@ use App\Jobs\SalesAssistant\ProcessConversation;
 use App\Models\Order;
 use App\Models\SalesAssistant\Cart;
 use App\Models\SalesAssistant\Conversation;
+use App\Models\SalesAssistant\Message;
 use App\Models\SalesAssistant\PaymentReceipt;
 use App\Models\SalesAssistant\Settings;
 use App\Services\PaystackPaymentProcessor;
@@ -15,17 +16,17 @@ use Illuminate\Support\Facades\DB;
 
 class Payments
 {
-    public function generate(Conversation $c, int $orderId = 0): array
+    public function generate(Conversation $c, int $orderId = 0, ?Message $source = null): array
     {
         app(Access::class)->conversation($c);
         if (! Settings::where('user_id', $c->user_id)->value('auto_payments')) {
-            return ['error' => 'Automatic payment generation is disabled.'];
+            return ['error' => app(CustomerMessages::class)->error($c, 'Automatic payment generation is disabled.', $source)];
         }
         $cart = app(Commerce::class)->cart($c);
         if ($c->connection->provider === 'mock') {
             abort_unless(app(Access::class)->simulatorEnabled() && $cart->simulated_order, 422, 'Confirm a simulated order first.');
 
-            return ['mode' => 'mock', 'reference' => $cart->simulated_order['reference'], 'total' => $cart->simulated_order['total'], 'instructions' => 'Use the simulator Verified payment scenario. This is not a real payment request.'];
+            return ['mode' => 'mock', 'reference' => $cart->simulated_order['reference'], 'total' => $cart->simulated_order['total'], 'instructions' => app(CustomerMessages::class)->text($c, 'sim_payment', source: $source)];
         }
         abort_unless(config('sales_assistant.payment_provider') === 'paystack' && config('services.payments.driver') === 'paystack', 403);
         $order = app(Commerce::class)->order($c, $orderId);
@@ -46,7 +47,7 @@ class Payments
             return true;
         });
         if (! $claimed) {
-            return ['error' => 'Payment request is awaiting reconciliation. A second request has not been created.'];
+            return ['error' => app(CustomerMessages::class)->error($c, 'Payment request is awaiting reconciliation. A second request has not been created.', $source)];
         }
         try {
             $result = app(PaystackProvider::class)->initialize($order);
@@ -61,7 +62,7 @@ class Payments
             $cart->refresh()->update(['details' => array_merge($cart->details ?? [], ['payment_state' => 'unknown'])]);
             app(ConversationControl::class)->pause($c, 'payment_initialization_unknown');
 
-            return ['error' => 'Payment service could not provide a link. The merchant will check the existing reference before retrying.'];
+            return ['error' => app(CustomerMessages::class)->error($c, 'Payment service could not provide a link. The merchant will check the existing reference before retrying.', $source)];
         }
     }
 
@@ -90,11 +91,11 @@ class Payments
             }
             app(PaystackPaymentProcessor::class)->charge($data, false);
             $locked->refresh()->load('items.product');
-            $body = 'Payment verified for '.$locked->number.'. Total: NGN '.number_format($locked->total).'. Thank you.';
+            $body = app(CustomerMessages::class)->text($c, 'payment_verified', ['number' => $locked->number, 'total' => number_format($locked->total)]);
             if ($locked->status === 'needs_attention') {
-                $body .= ' The merchant must review fulfilment because the original stock reservation expired.';
+                $body .= app(CustomerMessages::class)->text($c, 'payment_review');
             } else {
-                $body .= "\nReceipt (expires in 30 minutes): ".\URL::temporarySignedRoute('sales.order.receipt', now()->addMinutes(30), ['order' => $locked->id]);
+                $body .= app(CustomerMessages::class)->text($c, 'receipt', ['url' => \URL::temporarySignedRoute('sales.order.receipt', now()->addMinutes(30), ['order' => $locked->id])]);
                 foreach ($locked->items as $item) {
                     if ($item->product?->type === 'digital' && $item->product->file_path) {
                         $body .= "\n".$item->name.': '.\URL::temporarySignedRoute('sales.order.download', now()->addMinutes(30), ['order' => $locked->id, 'item' => $item->id]);
@@ -118,7 +119,7 @@ class Payments
             $order = $cart->simulated_order;
             $order['payment_status'] = 'paid';
             $cart->update(['simulated_order' => $order]);
-            app(Transport::class)->enqueue($c, 'Simulated payment verified for '.$order['reference'].'. No real transaction or balance was changed.', 'mockpayment:'.$cart->id, 'system');
+            app(Transport::class)->enqueue($c, app(CustomerMessages::class)->text($c, 'sim_paid', ['reference' => $order['reference']]), 'mockpayment:'.$cart->id, 'system');
         });
     }
 }

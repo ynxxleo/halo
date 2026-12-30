@@ -10,7 +10,7 @@ class Settings extends Model
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['name' => 'MyGee'];
+    protected $attributes = ['name' => 'MyGee', 'language_preference' => 'en'];
 
     protected function casts(): array
     {

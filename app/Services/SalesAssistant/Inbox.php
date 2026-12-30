@@ -173,7 +173,7 @@ class Inbox
                 Cart::where('conversation_id', $c->id)->where('status', '!=', 'ordered')->update(['quote' => null, 'status' => 'open']);
             } elseif (preg_match('/\b(human|speak to someone|speak to merchant)\b/i', $body)) {
                 app(ConversationControl::class)->pause($c, 'customer_requested_assistance');
-                app(Transport::class)->enqueue($c->fresh(), 'The merchant has been asked to help. Automated replies are paused.', 'handoff:'.$message->id, 'system');
+                app(Transport::class)->enqueue($c->fresh(), app(CustomerMessages::class)->text($c->fresh(), 'handoff_inbox', source: $message), 'handoff:'.$message->id, 'system');
             }
 
             return $message;

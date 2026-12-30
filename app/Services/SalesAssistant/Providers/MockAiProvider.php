@@ -2,21 +2,24 @@
 
 namespace App\Services\SalesAssistant\Providers;
 
+use App\Services\SalesAssistant\LanguagePolicy;
+
 class MockAiProvider implements AiProvider
 {
     public function respond(array $input, array $tools, string $instructions): array
     {
+        $pidgin = $this->pidgin($input, $instructions);
         $last = end($input);
         if (($last['type'] ?? '') === 'function_call_output') {
             $result = json_decode($last['output'], true) ?? [];
             if (isset($result['error'])) {
                 $reply = $result['error'];
             } elseif (isset($result['products'])) {
-                $reply = $result['products'] ? collect($result['products'])->map(fn ($p) => '#'.$p['id'].' '.$p['name'].' — '.$p['currency'].' '.number_format($p['price']).($p['stock'] === 0 ? ' (unavailable)' : '').($p['url'] ? "\n".$p['url'] : ''))->join("\n\n")."\n\nTo try checkout, send ADD <product ID> <quantity>." : 'I couldn’t find a matching product. Please describe what you need or ask for a human.';
+                $reply = $result['products'] ? collect($result['products'])->map(fn ($p) => '#'.$p['id'].' '.$p['name'].' — '.$p['currency'].' '.number_format($p['price']).($p['stock'] === 0 ? ($pidgin ? ' (e no dey available)' : ' (unavailable)') : '').($p['url'] ? "\n".$p['url'] : ''))->join("\n\n")."\n\nTo try checkout, send ADD <product ID> <quantity>." : ($pidgin ? 'I no see product wey match. Tell me wetin you need or ask for person to help.' : 'I couldn’t find a matching product. Please describe what you need or ask for a human.');
             } elseif (isset($result['items'])) {
-                $reply = 'Your cart contains '.count($result['items']).' product(s). Subtotal: NGN '.number_format($result['subtotal']).'. '.(! $result['email_supplied'] ? 'Send DETAILS Name | email@example.com | address | delivery or pickup or digital | zone.' : 'Send CHECKOUT to review your order.');
+                $reply = ($pidgin ? 'Your cart get ' : 'Your cart contains ').count($result['items']).' product(s). Subtotal: NGN '.number_format($result['subtotal']).'. '.(! $result['email_supplied'] ? 'Send DETAILS Name | email@example.com | address | delivery or pickup or digital | zone.' : ($pidgin ? 'Send CHECKOUT to check your order.' : 'Send CHECKOUT to review your order.'));
             } elseif (isset($result['name'])) {
-                $reply = $result['name'].': '.($result['description'] ?? 'Ask the merchant for more information.');
+                $reply = $result['name'].': '.($result['description'] ?? ($pidgin ? 'Ask the seller for more details.' : 'Ask the merchant for more information.'));
             } else {
                 $reply = json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             }
@@ -45,10 +48,24 @@ class MockAiProvider implements AiProvider
             return $this->call('get_business_policies', ['query' => mb_substr($text, 0, 200)]);
         }
         if (preg_match('/^(hi|hello|hey)[!. ]*$/i', trim($text))) {
-            return $this->text('Hi, I’m your business’s AI sales assistant. How can I help? Ask to see products, or ask for a human anytime.');
+            return $this->text($pidgin ? 'Hello, na this business AI sales assistant I be. Wetin you need? You fit ask to see products or ask for person to help.' : 'Hi, I’m your business’s AI sales assistant. How can I help? Ask to see products, or ask for a human anytime.');
         }
 
         return $this->call('search_products', ['query' => mb_substr($text, 0, 200)]);
+    }
+
+    private function pidgin(array $input, string $instructions): bool
+    {
+        if (str_contains($instructions, 'Business language policy: Reply in natural Nigerian Pidgin')) {
+            return true;
+        }
+        if (! str_contains($instructions, 'Business language policy: Detect the language')) {
+            return false;
+        }
+        $texts = collect($input)->where('role', 'user')->pluck('content')->filter(fn ($value) => is_string($value))->reverse()->values()->all();
+        $current = array_shift($texts) ?? '';
+
+        return app(LanguagePolicy::class)->forText('auto', $current, $texts) === 'pcm';
     }
 
     private function text(string $text): array

@@ -9,6 +9,7 @@ use App\Services\SalesAssistant\Access;
 use App\Services\SalesAssistant\Assistant;
 use App\Services\SalesAssistant\Commerce;
 use App\Services\SalesAssistant\ConversationControl;
+use App\Services\SalesAssistant\CustomerMessages;
 use App\Services\SalesAssistant\Media;
 use App\Services\SalesAssistant\Payments;
 use App\Services\SalesAssistant\Providers\ProviderFailure;
@@ -110,7 +111,7 @@ class ProcessConversation implements ShouldQueue
             }
             if (preg_match('/\b(human|speak to someone|speak to merchant|serious complaint|refund|dispute|discount|suicide|medical|legal advice)\b/i', $text)) {
                 app(ConversationControl::class)->pause($c, 'customer_requested_assistance');
-                $out = $transport->enqueue($c->fresh(), 'I’ve asked the merchant to help. I’m an AI assistant, and automated replies are paused.', 'reply:'.$source->id, 'system');
+                $out = $transport->enqueue($c->fresh(), app(CustomerMessages::class)->text($c, 'handoff_requested', source: $source), 'reply:'.$source->id, 'system');
             } else {
                 try {
                     if (in_array($source->type, ['image', 'audio']) && ! data_get($source->metadata, 'interpreted')) {
@@ -126,20 +127,20 @@ class ProcessConversation implements ShouldQueue
                         $details = \Validator::make(['name' => $parts[0] ?? null, 'email' => $parts[1] ?? null, 'address' => ($parts[2] ?? '') ?: null, 'method' => ($parts[3] ?? 'digital') ?: 'digital', 'zone' => ($parts[4] ?? '') ?: null], [
                             'name' => 'required|string|max:120', 'email' => 'required|email|max:200', 'address' => 'nullable|string|max:600', 'method' => 'required|in:delivery,pickup,digital', 'zone' => 'nullable|string|max:120'])->validate();
                         app(Commerce::class)->updateDetails($c, $details);
-                        $reply = 'Checkout details saved privately. Send CHECKOUT to review your order.';
+                        $reply = app(CustomerMessages::class)->text($c, 'details_saved', source: $source);
                     } elseif (preg_match('/^CONFIRM ([A-F0-9]{10})$/D', $text, $match)) {
                         $order = app(Commerce::class)->confirm($c, $source, $match[1]);
-                        $reply = isset($order['simulated_order']) ? 'Simulated order '.$order['simulated_order']['reference'].' created. No real stock or balance changed.' : 'Order '.$order['number'].' created. Total: NGN '.number_format($order['total']).'. Payment is pending.';
+                        $reply = isset($order['simulated_order']) ? app(CustomerMessages::class)->text($c, 'sim_order', ['reference' => $order['simulated_order']['reference']], $source) : app(CustomerMessages::class)->text($c, 'order_created', ['number' => $order['number'], 'total' => number_format($order['total'])], $source);
                         if ($settings->auto_payments) {
-                            $payment = app(Payments::class)->generate($c, $order['order_id'] ?? 0);
-                            $reply .= "\n".($payment['url'] ?? $payment['instructions'] ?? $payment['error'] ?? 'Payment is pending.');
+                            $payment = app(Payments::class)->generate($c, $order['order_id'] ?? 0, $source);
+                            $reply .= "\n".($payment['url'] ?? $payment['instructions'] ?? $payment['error'] ?? app(CustomerMessages::class)->text($c, 'payment_pending', source: $source));
                         }
                     } else {
                         $reply = app(Assistant::class)->reply($c, $source);
                     }
                     $fresh = $c->fresh();
                     if ($fresh->mode === 'human' && in_array($fresh->human_reason, ['assistant_escalation', 'tool_iteration_limit'], true)) {
-                        $out = $transport->enqueue($fresh, 'The merchant has been asked to help. Automated responses are paused.', 'reply:'.$source->id, 'system');
+                        $out = $transport->enqueue($fresh, app(CustomerMessages::class)->text($fresh, 'handoff', source: $source), 'reply:'.$source->id, 'system');
                     } elseif ($fresh->generation !== $c->generation || $fresh->worker_fence !== $c->worker_fence || $fresh->mode !== 'ai') {
                         $source->update(['processed_at' => now(), 'error_code' => 'ai_state_changed']);
 
@@ -148,14 +149,14 @@ class ProcessConversation implements ShouldQueue
                         $out = $transport->enqueue($c, $reply, 'reply:'.$source->id);
                     }
                 } catch (ValidationException $e) {
-                    $out = $transport->enqueue($c, collect($e->errors())->flatten()->first().' The merchant can help.', 'reply:'.$source->id, 'system');
+                    $out = $transport->enqueue($c, app(CustomerMessages::class)->error($c, collect($e->errors())->flatten()->first(), $source).app(CustomerMessages::class)->text($c, 'merchant_help', source: $source), 'reply:'.$source->id, 'system');
                     app(ConversationControl::class)->pause($c, 'usage_or_checkout_limit');
                 } catch (ProviderFailure $e) {
                     if ($e->retryable) {
                         throw $e;
                     }
                     app(ConversationControl::class)->pause($c, $e->reason);
-                    $out = $transport->enqueue($c->fresh(), 'I couldn’t process this request safely. The merchant has been asked to help.', 'reply:'.$source->id, 'system');
+                    $out = $transport->enqueue($c->fresh(), app(CustomerMessages::class)->text($c, 'unsafe', source: $source), 'reply:'.$source->id, 'system');
                 }
             }
             $source->update(['processed_at' => now()]);
