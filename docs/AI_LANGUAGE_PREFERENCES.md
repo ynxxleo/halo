@@ -26,7 +26,7 @@ Merchant-written replies and Meta-approved follow-up templates retain their exac
 
 ## Existing channel boundaries
 
-The live customer conversation engine is the WhatsApp sales assistant. Its local simulator also follows the preference. The current storefront has product and checkout pages but no live AI chat widget or customer-chat endpoint, so there is no existing storefront conversation path to modify. A new storefront widget is a separate pending scope choice. The owner's dashboard analytics/product-creation assistant is a separate controller; this business-customer preference does not alter that interface.
+The live customer conversation engine is the WhatsApp sales assistant. Its local simulator also follows the preference. The current storefront has product and checkout pages but no live AI chat widget or customer-chat endpoint, so there is no existing storefront conversation path to modify. The owner confirmed that this upgrade is limited to the existing chat channels; no new storefront widget is included. The owner's dashboard analytics/product-creation assistant is a separate controller; this business-customer preference does not alter that interface.
 
 ## Verification
 
