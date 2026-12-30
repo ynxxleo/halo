@@ -57,6 +57,14 @@ class AssistantIntentInstallerTest(unittest.TestCase):
         for name, digest in self.dependencies.items(): self.assertEqual(sha(self.app / name), digest)
         again = self.run_install(); self.assertEqual(again.returncode, 0, again.stdout + again.stderr); self.assertIn('already installed', again.stdout)
         self.assertEqual(len(list(self.backups.glob('assistant-intents-*'))), 1)
+    def test_previous_assistant_update_can_be_upgraded_without_losing_runtime(self):
+        for name in self.files:
+            content = subprocess.check_output(['git', 'show', 'c859124:' + name], cwd=ROOT)
+            (self.app / name).write_bytes(content)
+            self.before[name] = content
+        run = self.run_install(); self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        for name, digest in self.files.items(): self.assertEqual(sha(self.app / name), digest)
+        self.preserved()
     def test_corrupt_payload_is_rejected_before_changes(self):
         (self.payload / 'app/Services/AccountBusinessIntents.php').write_text('corrupt')
         run = self.run_install(); self.assertNotEqual(run.returncode, 0); self.assertIn('checksum', run.stderr); self.preceding_files(); self.preserved()

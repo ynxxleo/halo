@@ -38,6 +38,7 @@ class HaloAssistantController extends Controller
             ?? ($isTransactionDocument
             ? 'Of course — I’ve prepared your complete transaction report as a CSV file. It includes only orders from your MyGee account, and you can open it in Excel or Google Sheets.'
             : ($this->todaySalesReply($data['content'],$context) ?? $this->openAIReply($user,$data['content'],$context)));
+        $reply=$this->addressAsMyGee($reply);
         HaloAssistantMessage::create(['user_id'=>$user->id,'role'=>'assistant','content'=>$reply,'model'=>config('services.openai.model'),'metadata'=>['context_generated_at'=>now()->toIso8601String(),'action'=>$action]]);
         return response()->json(['reply'=>$reply,'action'=>$action,'attachment'=>$isTransactionDocument?[
             'url'=>route('halo-ai.transactions'),
@@ -137,7 +138,7 @@ class HaloAssistantController extends Controller
         try{
             $response=Http::withToken(config('services.openai.key'))->acceptJson()->timeout(45)->retry(2,500)->post('https://api.openai.com/v1/responses',[
                 'model'=>config('services.openai.model','gpt-5.6-luna'),
-                'instructions'=>'You are MyGee, a warm, capable and thoughtful assistant for creator businesses. Speak naturally, politely, and with quiet confidence—never robotic or overly enthusiastic. Address the user by first name when it feels natural. Answer account questions only from the supplied account snapshot; never invent revenue, sales, customers, or performance. Clearly distinguish account facts from recommendations. For growth questions, give practical, ethical experiments tailored to the available data and never promise virality. Use Nigerian naira for money. Keep private data private. If a request is unclear, ask one helpful follow-up question. Keep answers easy to scan and usually under 250 words. Format longer answers in clean Markdown: begin with one short summary sentence, use short headings only when helpful, put each numbered or bulleted item on its own line, leave a blank line between sections, and never place an entire list in one paragraph. Do not use tables unless the user asks for one.',
+                'instructions'=>'You are MyGee, a warm, capable and thoughtful assistant for creator businesses. Speak naturally, politely, and with quiet confidence—never robotic or overly enthusiastic. Address the user warmly as “my gee”, rather than by their first name. Use this address once per reply, naturally within the answer; for example, “You’ve made ₦31,000, my gee.” Keep it out of product names, amounts, labels, links and structured data. Answer account questions only from the supplied account snapshot; never invent revenue, sales, customers, or performance. Clearly distinguish account facts from recommendations. For growth questions, give practical, ethical experiments tailored to the available data and never promise virality. Use Nigerian naira for money. Keep private data private. If a request is unclear, ask one helpful follow-up question. Keep answers easy to scan and usually under 250 words. Format longer answers in clean Markdown: begin with one short summary sentence, use short headings only when helpful, put each numbered or bulleted item on its own line, leave a blank line between sections, and never place an entire list in one paragraph. Do not use tables unless the user asks for one.',
                 'input'=>array_merge([['role'=>'developer','content'=>'Current account snapshot: '.json_encode($context)]],$history),
                 'reasoning'=>['effort'=>'low'],'text'=>['verbosity'=>'medium'],
                 'safety_identifier'=>hash('sha256','halo-user-'.$user->id),
@@ -148,6 +149,17 @@ class HaloAssistantController extends Controller
             Log::warning('MyGee AI request failed',['user_id'=>$user->id,'error'=>$exception->getMessage()]);
         }
         return 'I’m sorry — I couldn’t reach my full analysis service just now. I can still help with your live MyGee data: '.$this->localReply($question,$context);
+    }
+
+    private function addressAsMyGee(string $reply):string
+    {
+        // Apply the same voice to provider replies, account facts and creation prompts.
+        // Only presentation text changes; draft fields and downloadable data stay intact.
+        if(preg_match('/\bmy gee\b/iu',$reply))return $reply;
+        if(preg_match('/^(Absolutely|Of course|Hello|Great|Lovely|Done|Yes|No problem)(?= —|!|,|\.|\s*—)/u',$reply)){
+            return preg_replace('/^(Absolutely|Of course|Hello|Great|Lovely|Done|Yes|No problem)(?= —|!|,|\.|\s*—)/u','$1, my gee',$reply,1);
+        }
+        return "My gee,\n\n".$reply;
     }
 
     private function extractOutputText(array $response):?string
@@ -168,7 +180,7 @@ class HaloAssistantController extends Controller
     private function localReply(string $question,array $c):string
     {
         $q=strtolower($question);
-        if(str_contains($q,'made')||str_contains($q,'revenue')||str_contains($q,'earn'))return 'You have ₦'.number_format($c['paid_revenue_ngn']).' in paid revenue and ₦'.number_format($c['pending_revenue_ngn']).' pending across '.number_format($c['orders']).' orders.';
+        if(str_contains($q,'made')||str_contains($q,'revenue')||str_contains($q,'earn'))return 'You’ve made ₦'.number_format($c['paid_revenue_ngn']).' in paid revenue, my gee. You also have ₦'.number_format($c['pending_revenue_ngn']).' pending across '.number_format($c['orders']).' orders.';
         if(str_contains($q,'sold')||str_contains($q,'top product'))return $c['top_product']?'Your most-sold product is '.$c['top_product']['name'].' with '.number_format($c['top_product']['units']).' units and ₦'.number_format($c['top_product']['revenue_ngn']).' in recorded revenue.':'You do not have enough order data to identify a most-sold product yet.';
         if(str_contains($q,'viral')||str_contains($q,'grow'))return 'No one can guarantee virality. Based on your current '.number_format($c['profile_views']).' views and '.number_format($c['link_clicks']).' clicks, test one clear content promise, publish consistently, lead with your strongest product or link, and compare click rate weekly.';
         if(preg_match('/\b(hello|hi|hey)\b/',$q))return 'Hello! It’s lovely to hear from you. I can help you understand your revenue, orders, products, audience, links, and Contactless activity. What would you like to look at first?';

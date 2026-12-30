@@ -46,10 +46,13 @@ function assistantIntentRuntime(string $release): array
 }
 
 $files = [
-    'app/Services/AccountBusinessIntents.php' => '68d8c308904fd7e2c3857d3a4e636d37ca05d77b1d87bfc094477a3245255de6',
-    'app/Http/Controllers/HaloAssistantController.php' => 'a937387883abe7a6d47b5461d876c4be75a43ebebca3cda309d80a43de698a60',
+    'app/Services/AccountBusinessIntents.php' => 'efe17d2b99415f99f1eb625e49c6861db443c70e86a58d32da051f80c066f6f1',
+    'app/Http/Controllers/HaloAssistantController.php' => 'e4d455733ded566c89fcd7924e366adcdbf344c304eabcbe877e3ee329c4b01d',
 ];
-$baselines = ['app/Http/Controllers/HaloAssistantController.php' => ['9be746ce7b4b13a5349d72f4cd099136fdc98552386111bca760f0730d55cdf9']];
+$baselines = [
+    'app/Http/Controllers/HaloAssistantController.php' => ['9be746ce7b4b13a5349d72f4cd099136fdc98552386111bca760f0730d55cdf9', 'a937387883abe7a6d47b5461d876c4be75a43ebebca3cda309d80a43de698a60'],
+    'app/Services/AccountBusinessIntents.php' => ['68d8c308904fd7e2c3857d3a4e636d37ca05d77b1d87bfc094477a3245255de6'],
+];
 $dependencies = [
     'app/Models/User.php' => 'd817e4ffb62094debb071bd9bc4d7daacfc01f8179a75e36a07f297d04462237',
     'app/Models/Order.php' => '1cbbc6c9f854ac8513bd8421a0823d0ea26990bb207f717a665e6f25f1837543',
@@ -117,14 +120,14 @@ try{
             if(!in_array($current,array_merge($baselines[$relative]??[],[$expected]),true))throw new RuntimeException('Existing server edits must be reviewed: '.$relative);
             $originals[$relative]=['sha256'=>$current,'mode'=>fileperms($destination)&0777];
         }else{
-            if(isset($baselines[$relative]))throw new RuntimeException('The existing assistant controller is required.');
+            if($relative==='app/Http/Controllers/HaloAssistantController.php')throw new RuntimeException('The existing assistant controller is required.');
             $originals[$relative]=null;
         }
         assistantIntentLint($payload.'/'.$relative,$relative);
         if(($originals[$relative]['sha256']??null)!==$expected)$allCurrent=false;
     }
     $runtime=assistantIntentRuntime($release);
-    if($allCurrent){echo "PASS this exact assistant intent update is already installed\n";exit(0);}
+    if($allCurrent){echo "PASS this exact assistant voice update is already installed\n";exit(0);}
     $backup=$backupRoot.'/assistant-intents-'.gmdate('Ymd\THis\Z').'-'.bin2hex(random_bytes(4));
     if(!mkdir($backup,0700))throw new RuntimeException('Cannot create private assistant backup.');
     foreach($originals as $relative=>$original){
@@ -140,7 +143,7 @@ try{
         if(hash_file('sha256',$release.'/'.$relative)!==$expected)throw new RuntimeException('Published assistant checksum failed.');
     }
     if(assistantIntentRuntime($release)!==$runtime)throw new RuntimeException('Runtime identity changed during deployment.');
-    echo "PASS two linted assistant runtime files installed\nPASS environment, cached configuration, storage and Git HEAD preserved\nPASS no network calls, migrations, application data writes or presentation changes\nREADY MyGee recent sales and booking service assistance\n";
+    echo "PASS two linted assistant runtime files installed\nPASS environment, cached configuration, storage and Git HEAD preserved\nPASS no network calls, migrations, application data writes or presentation changes\nREADY MyGee voice and revenue answers\n";
 }catch(Throwable $error){
     $failed=false;
     foreach(array_reverse($published) as $relative){

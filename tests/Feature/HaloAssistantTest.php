@@ -27,7 +27,7 @@ class HaloAssistantTest extends TestCase
         $user=$this->user();
         $this->actingAs($user)->get(route('halo-ai'))->assertOk()->assertSee('Ask about your MyGee');
         $this->actingAs($user)->postJson(route('halo-ai.message'),['content'=>'How much have I made?'])
-            ->assertOk()->assertJsonFragment(['reply'=>'You have ₦50,000 in paid revenue and ₦0 pending across 1 orders.']);
+            ->assertOk()->assertJsonPath('reply',fn($reply)=>str_contains($reply,'**₦50,000**')&&str_contains($reply,'my gee')&&str_contains($reply,'**1 paid order**'));
         $this->assertDatabaseHas('halo_assistant_messages',['user_id'=>$user->id,'role'=>'user']);
         $this->assertDatabaseHas('halo_assistant_messages',['user_id'=>$user->id,'role'=>'assistant']);
     }
@@ -37,7 +37,7 @@ class HaloAssistantTest extends TestCase
         config(['services.openai.key'=>'test-key','services.openai.model'=>'gpt-5.6-luna']);
         Http::fake(['api.openai.com/*'=>Http::response(['output'=>[['content'=>[['type'=>'output_text','text'=>'Your paid revenue is ₦50,000.']]]]],200)]);
         $user=$this->user();
-        $this->actingAs($user)->postJson(route('halo-ai.message'),['content'=>'Summarize my account'])->assertOk()->assertJson(['reply'=>'Your paid revenue is ₦50,000.']);
+        $this->actingAs($user)->postJson(route('halo-ai.message'),['content'=>'Summarize my account'])->assertOk()->assertJson(['reply'=>"My gee,\n\nYour paid revenue is ₦50,000."]);
         Http::assertSent(fn($request)=>$request->url()==='https://api.openai.com/v1/responses'&&$request['model']==='gpt-5.6-luna');
     }
 
@@ -71,7 +71,7 @@ class HaloAssistantTest extends TestCase
         $this->actingAs($user)->postJson(route('halo-ai.message'),[
             'content'=>'Change my X link to https://dribbble.com/sh',
         ])->assertOk()->assertJsonFragment([
-            'reply'=>'Done — I added `https://dribbble.com/sh` as your **X / Twitter link**. The change is now live anywhere your social accounts are shown.',
+            'reply'=>'Done, my gee — I added `https://dribbble.com/sh` as your **X / Twitter link**. The change is now live anywhere your social accounts are shown.',
         ]);
 
         $this->assertSame('https://dribbble.com/sh',$user->profile->fresh()->socials['x']);

@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /** Account facts and native actions that remain useful without a model connection. */
@@ -11,6 +13,7 @@ class AccountBusinessIntents
     public function handle(User $user, string $message): ?array
     {
         $question = Str::lower(str_replace(['’', '‘'], "'", $message));
+        if ($revenue = $this->revenueReply($user, trim($question))) return $revenue;
         if ($this->isServiceCreation($question)) {
             if (!$user->hasPlanFeature('bookings')) {
                 return ['reply' => 'Your current plan does not include services and bookings. Choose a plan with bookings, then I can take you to the service setup form.', 'action' => ['url' => route('pricing'), 'label' => 'View plans with bookings']];
@@ -42,6 +45,71 @@ class AccountBusinessIntents
             return '- **'.$order->number.'** — **'.$money.'** · Placed '.$date."\n  ".($items ?: 'No item details recorded')."\n  Payment: ".Str::headline($order->payment_status).'; order: '.Str::headline($order->status).'; fulfilment: '.Str::headline($order->fulfillment_status).'.';
         });
         return ['reply' => $heading.":\n\n".$lines->join("\n\n"), 'action' => $action];
+    }
+
+    private function revenueReply(User $user, string $question): ?array
+    {
+        $question = preg_replace('/\s+/u', ' ', $question);
+        $request = preg_match('/^(?:please\s+)?(?:(?:can|could|would|will)\s+you\b|how\s+much\b|what\b|show\b|tell\b|give\b|calculate\b|summari[sz]e\b|compare\b|check\b|i\s+(?:want|would\s+like)\s+to\s+know\b)/u', $question);
+        $financial = preg_match('/\b(?:revenue|earnings|income|profit|money)\b|\b(?:i|we)\b.{0,35}\b(?:made|make|earned|earn)\b|\bhow\s+much\b.{0,60}\b(?:sold|sell)\b/u', $question);
+        if (!$request || !$financial) return null;
+        // Financial words in a product title or copywriting request are field content.
+        if (preg_match('/\b(?:write|rewrite|draft|create|publish|design|build|edit|improve|description|caption|copywriting)\b/u', $question)) return null;
+        if (preg_match('/\b(?:profit|costs?|spend|budget|forecast|predict|projected|expect)\b|\b(?:will|would|could|can)\s+(?:i|we)\s+(?:make|earn)\b/u', $question)) {
+            return ['reply' => 'I can report your recorded paid revenue, my gee. I do not have the costs or future sales needed to calculate profit or predict earnings. Which paid-revenue period would you like: the last 30 days, last week, last month, or all time?'];
+        }
+
+        $end = CarbonImmutable::now(config('app.timezone', 'UTC'));
+        $period = $this->revenuePeriod($question, $end);
+        if ($period === null) {
+            return ['reply' => 'Which reporting period should I use, my gee? Please choose the last 30 days, last week, last month, or all time. I need a supported period to apply that date range accurately.'];
+        }
+        [$start, $label] = $period;
+        $orders = $user->sales()->where('payment_status', 'paid')->where('created_at', '<=', $end);
+        if ($start) $orders->where('created_at', '>=', $start);
+        $totals = $orders->select('currency', DB::raw('SUM(total) as revenue'), DB::raw('COUNT(*) as paid_orders'))->groupBy('currency')->orderBy('currency')->get();
+        $count = (int) $totals->sum('paid_orders');
+        $when = $start ? 'in '.$label : 'in total';
+        if ($count === 0) {
+            $reply = 'You have **0 paid orders** '.$when.', my gee, so there is no recorded paid revenue for that period.';
+        } else {
+            $amounts = $totals->map(fn ($total) => '**'.($total->currency === 'NGN' ? '₦' : ($total->currency ?: 'Unspecified currency').' ').number_format((int) $total->revenue).'**')->join(', ', ' and ');
+            $reply = 'You’ve made '.$amounts.' '.$when.', my gee. That’s **'.number_format($count).' '.Str::plural('paid order', $count).'**.';
+        }
+        $window = $start ? $start->format('d M Y, H:i:s T').' → '.$end->format('d M Y, H:i:s T') : 'All recorded dates through '.$end->format('d M Y, H:i:s T');
+        return [
+            'reply' => $reply."\n\nReporting window (order date): **".$window."**.\n\nPaid orders only; currencies are kept separate. These are order totals, not profit after costs.",
+            'action' => $user->hasPlanFeature('commerce') ? ['url' => route('commerce'), 'label' => 'View orders in Commerce'] : null,
+        ];
+    }
+
+    /** Rolling periods include both boundaries; unsupported ranges never become all-time totals. */
+    private function revenuePeriod(string $question, CarbonImmutable $end): ?array
+    {
+        if (preg_match('/\b(?:since|between|before|after|versus|vs|compare|compared|excluding|except|weekends?|weekdays?|business|working|yesterday|tomorrow|next|upcoming|future|until|daily|weekly|monthly|annually|yearly|fortnights?|years?|quarters?|hours?)\b|\b(?:19|20)\d{2}\b|\d{1,2}[\/-]\d{1,2}|\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\b/u', $question)) return null;
+        $allTime = (bool) preg_match('/\ball[ -]?time\b|\blifetime\b|\boverall\b/u', $question);
+        $rangePattern = '/\b(?:last|past|previous)\s+(?:(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|twelve|thirty|sixty|ninety)\s*)?(days?|weeks?|months?)\b/u';
+        $calendarPattern = '/\b(today|this\s+week|this\s+month)\b/u';
+        preg_match_all($rangePattern, $question, $matches, PREG_SET_ORDER);
+        $calendar = preg_match_all($calendarPattern, $question, $calendarMatches);
+        $remaining = preg_replace([$rangePattern, $calendarPattern], '', $question);
+        if (preg_match('/\b(?:days?|weeks?|months?)\b/u', $remaining)) return null;
+        if (count($matches) + $calendar > 1 || ($allTime && (count($matches) + $calendar))) return null;
+        if ($matches) {
+            $words = ['a'=>1,'an'=>1,'one'=>1,'two'=>2,'three'=>3,'four'=>4,'five'=>5,'six'=>6,'seven'=>7,'eight'=>8,'nine'=>9,'ten'=>10,'twelve'=>12,'thirty'=>30,'sixty'=>60,'ninety'=>90];
+            $match = $matches[0]; $unit = rtrim($match[2], 's');
+            if ($match[1] === '' && str_ends_with($match[2], 's')) return null;
+            $number = $match[1] === '' ? 1 : ($words[$match[1]] ?? (int) $match[1]);
+            if ($number < 1 || $number > ['day'=>3650,'week'=>520,'month'=>120][$unit]) return null;
+            $start = match ($unit) {'day'=>$end->subDays($number),'week'=>$end->subWeeks($number),'month'=>$end->subMonthsNoOverflow($number)};
+            return [$start, 'the last '.($number === 1 ? '' : $number.' ').Str::plural($unit, $number)];
+        }
+        if ($calendar) {
+            $name = $calendarMatches[0][0];
+            return [match ($name) {'today'=>$end->startOfDay(),'this week'=>$end->startOfWeek(),'this month'=>$end->startOfMonth()}, $name];
+        }
+        if (!$allTime && preg_match('/\b(?:last|past|previous|days?|weeks?|months?|from|during|period|range|recent|lately)\b/u', $question)) return null;
+        return [null, 'all time'];
     }
 
     private function isRecentOrders(string $question): bool

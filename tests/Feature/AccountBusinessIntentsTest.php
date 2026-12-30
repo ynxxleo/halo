@@ -84,7 +84,7 @@ class AccountBusinessIntentsTest extends TestCase
         $owner = $this->owner();
         $this->sale($owner, 'UNPAID-ONLY', '2026-12-27 09:00:00', 'pending');
         $this->sale($this->owner(), 'SOMEONE-ELSE', '2026-12-27 10:00:00');
-        $this->actingAs($owner)->postJson(route('halo-ai.message'), ['content' => 'What is my most recent sales?'])->assertOk()->assertJsonPath('reply', 'You do not have any paid sales recorded yet. Unpaid orders are not counted as sales.');
+        $this->actingAs($owner)->postJson(route('halo-ai.message'), ['content' => 'What is my most recent sales?'])->assertOk()->assertJsonPath('reply', "My gee,\n\nYou do not have any paid sales recorded yet. Unpaid orders are not counted as sales.");
     }
 
     public function test_recent_sales_today_and_original_currency_are_reported_without_conversion(): void
@@ -157,7 +157,7 @@ class AccountBusinessIntentsTest extends TestCase
         HaloAssistantMessage::create(['user_id' => $owner->id, 'role' => 'user', 'content' => 'Earlier question']);
         HaloAssistantMessage::create(['user_id' => $owner->id, 'role' => 'assistant', 'content' => 'Earlier answer']);
         HaloAssistantMessage::create(['user_id' => $this->owner()->id, 'role' => 'user', 'content' => 'Foreign conversation']);
-        $this->actingAs($owner)->postJson(route('halo-ai.message'), ['content' => 'Summarize my account'])->assertOk()->assertJsonPath('reply', 'A useful account summary.');
+        $this->actingAs($owner)->postJson(route('halo-ai.message'), ['content' => 'Summarize my account'])->assertOk()->assertJsonPath('reply', "My gee,\n\nA useful account summary.");
         Http::assertSent(function ($request) {
             $contents = array_column($request['input'], 'content');
             return $request['model'] === 'configured-model' && count(array_keys($contents, 'Summarize my account', true)) === 1 && array_slice($contents, -3) === ['Earlier question', 'Earlier answer', 'Summarize my account'] && !in_array('Foreign conversation', $contents, true);
