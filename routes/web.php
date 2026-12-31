@@ -100,6 +100,7 @@ Route::middleware('auth')->group(function(){
     Route::post('/onboarding/message',[OnboardingController::class,'message'])->middleware('throttle:30,1')->name('onboarding.message');
     Route::get('/halo-ai',[HaloAssistantController::class,'show'])->middleware('plan.feature:halo_ai')->name('halo-ai');
     Route::post('/halo-ai/message',[HaloAssistantController::class,'message'])->middleware(['plan.feature:halo_ai','throttle:20,1'])->name('halo-ai.message');
+    Route::post('/halo-ai/language',[HaloAssistantController::class,'language'])->middleware(['plan.feature:halo_ai','throttle:20,1'])->name('halo-ai.language');
     Route::get('/halo-ai/transactions',[HaloAssistantController::class,'transactions'])->middleware(['plan.feature:halo_ai','throttle:10,1'])->name('halo-ai.transactions');
     Route::get('/review',[OnboardingController::class,'review'])->name('review');
     Route::post('/publish',[OnboardingController::class,'publish'])->name('profile.publish');

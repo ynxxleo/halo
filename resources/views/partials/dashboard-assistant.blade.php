@@ -8,6 +8,7 @@
             <button type="button" aria-pressed="false" data-workspace-mode="create">Create</button>
             <button type="button" aria-pressed="false" data-workspace-mode="grow">Grow</button>
         </div>
+        @include('partials.account-ai-language')
         <div class="workspace-chat-log{{ $aiMessages->isEmpty() ? ' is-empty' : '' }}" data-ai-messages role="log" aria-label="Your conversation with MyGee" aria-live="polite" aria-relevant="additions">
             @foreach($aiMessages as $message)
                 <div class="message {{ $message->role === 'user' ? 'user' : '' }}">

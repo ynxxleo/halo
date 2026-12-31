@@ -1,3 +1,33 @@
+document.querySelectorAll('[data-account-ai-language]').forEach(form=>{
+  const select=form.querySelector('select[name="language_preference"]');
+  const status=form.querySelector('[data-ai-language-status]');
+  const token=form.querySelector('input[name="_token"]')?.value;
+  if(!select||!status||!token)return;
+  const languages={en:'English',pcm:'Nigerian Pidgin',auto:'Automatic language detection'};
+  let savedValue=form.dataset.savedValue||select.value;
+  const save=async()=>{
+    if(select.disabled)return;
+    const value=select.value;
+    if(value===savedValue)return;
+    select.disabled=true;form.setAttribute('aria-busy','true');
+    select.removeAttribute('aria-invalid');status.removeAttribute('data-error');status.textContent='Saving reply language…';
+    try{
+      const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':token},body:JSON.stringify({language_preference:value})});
+      const data=await response.json();
+      if(!response.ok||!Object.hasOwn(languages,data.language_preference))throw new Error('save_failed');
+      savedValue=data.language_preference;select.value=savedValue;form.dataset.savedValue=savedValue;
+      status.textContent=`Reply language saved: ${languages[savedValue]}.`;
+    }catch(error){
+      select.value=savedValue;status.dataset.error='true';
+      status.textContent='Your reply language couldn’t be saved. Please refresh the page and try again.';
+    }finally{
+      select.disabled=false;form.removeAttribute('aria-busy');
+    }
+  };
+  select.addEventListener('change',save);
+  form.addEventListener('submit',event=>{event.preventDefault();save()});
+});
+
 const aiForm=document.querySelector('[data-account-ai-form]');
 if(aiForm){
   const messages=document.querySelector('[data-ai-messages]');

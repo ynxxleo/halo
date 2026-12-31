@@ -40,7 +40,7 @@ class AiLanguageInstallerTest(unittest.TestCase):
         match = re.search(r'\$files\s*=\s*\[(.*?)\];', source, re.S)
         self.assertIsNotNone(match, 'Installer must declare its exact payload manifest.')
         self.files = dict(re.findall(r"'([^']+)'\s*=>\s*'([a-f0-9]{64})'", match.group(1)))
-        self.assertEqual(len(self.files), 14)
+        self.assertTrue({'app/Http/Controllers/HaloAssistantController.php', 'app/Services/AccountAssistantLanguage.php', 'public/js/halo-ai.js', 'resources/views/partials/account-ai-language.blade.php', 'routes/web.php', 'database/migrations/' + MIGRATION + '.php'}.issubset(self.files), 'The cumulative payload must include the owner chat, visible control and language schema.')
         dependencies = re.search(r'\$dependencies\s*=\s*\[(.*?)\];', source, re.S)
         self.dependencies = dict(re.findall(r"'([^']+)'\s*=>\s*'([a-f0-9]{64})'", dependencies.group(1))) if dependencies else {}
         self.assertTrue(self.dependencies, 'Ownership/provider dependencies must be pinned.')
@@ -206,6 +206,38 @@ echo json_encode([base_path(),config('database.connections.sqlite.database'),con
         (self.app / 'fail-view-cache').unlink()
         retry = self.run_install()
         self.assertEqual(retry.returncode, 0, retry.stdout + retry.stderr)
+        self.installed()
+
+    def test_upgrade_from_first_customer_language_install_preserves_saved_choice(self):
+        old_commit = '4f9487070df41105eb2d8cb5c5d4fad80a7ebab4'
+        old_script = self.home / 'old-language-helper.php'
+        old_source = subprocess.check_output(['git', 'show', old_commit + ':scripts/apply-ai-language.php'], cwd=ROOT)
+        old_script.write_bytes(old_source)
+        old_files = dict(re.findall(r"'([^']+)' => '([a-f0-9]{64})'", re.search(r'\$files = \[(.*?)\];', old_source.decode(), re.S).group(1)))
+        old_payload = self.home / 'old-payload'
+        for name in old_files:
+            target = old_payload / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(subprocess.check_output(['git', 'show', old_commit + ':' + name], cwd=ROOT))
+        first = subprocess.run(['php', '-d', 'disable_functions=proc_open,exec,shell_exec,system,passthru,popen', str(old_script), str(self.app), str(old_payload), str(self.backup)], cwd=self.app, capture_output=True, text=True, env=self.env())
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        with sqlite3.connect(self.db) as db:
+            db.execute("update sales_settings set language_preference='auto' where id=(select min(id) from sales_settings)")
+        run = self.run_install()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        for name, digest in self.files.items():
+            self.assertEqual(sha(self.app / name), digest, name)
+        self.preserved()
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute('select language_preference from sales_settings order by id').fetchall(), [('auto',), ('pcm',)])
+            self.assertEqual(db.execute('select count(*) from migrations where migration=?', (MIGRATION,)).fetchone()[0], 1)
+
+    def test_older_owner_controller_and_missing_native_intent_service_can_be_upgraded(self):
+        name = 'app/Http/Controllers/HaloAssistantController.php'
+        (self.app / name).write_bytes(subprocess.check_output(['git', 'show', '519ca2d:' + name], cwd=ROOT))
+        (self.app / 'app/Services/AccountBusinessIntents.php').unlink()
+        run = self.run_install()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.installed()
 
     def test_corrupt_payload_is_rejected_before_changes(self):

@@ -1,10 +1,10 @@
 # Business assistant language preferences
 
-Status: published to Git. The owner requested a hosting deployment command; no production server deployment has been performed by this workspace.
+Status: published to Git with the 31 December dashboard correction. The release covers the owner dashboard, full chat and existing WhatsApp channels. No production server deployment has been performed by this workspace.
 
 ## Business settings
 
-Open **WhatsApp AI → AI settings → Conversation language**. The existing dashboard form now offers:
+Open **Ask MyGee → Reply language**, **MyGee AI full chat → Reply language**, or **WhatsApp AI → AI settings → Conversation language**. These controls share the same business preference:
 
 | Label | Stored value | Behaviour |
 | --- | --- | --- |
@@ -13,6 +13,8 @@ Open **WhatsApp AI → AI settings → Conversation language**. The existing das
 | Automatic language detection | `auto` | Match the latest substantive English/Pidgin request and adapt to language switches. Understand mixed messages. |
 
 The preference is stored on the existing unique `sales_settings.user_id` record. The settings controller uses the authenticated business ID and ignores submitted identity fields. Tone, instructions, length and capabilities remain separate. Older clients that omit the new field preserve the saved preference.
+
+The dashboard selector is visible below Ask MyGee/Create/Grow, including on mobile. It saves without sending a chat message or calling OpenAI, and does not require a separate WhatsApp-plan entitlement. The existing MyGee AI entitlement still applies. Save errors restore the previous selected value and announce the error. A normal form submission remains available without JavaScript.
 
 Migration `2026_12_30_000001_add_language_preference_to_sales_settings` adds a default-English column. Businesses that previously selected the legacy `pidgin` tone are backfilled to `pcm`; their stored tone and instructions are retained. The assistant treats the old language-as-tone value as a friendly style, while the new language field controls output language independently.
 
@@ -26,13 +28,19 @@ Merchant-written replies and Meta-approved follow-up templates retain their exac
 
 ## Existing channel boundaries
 
-The live customer conversation engine is the WhatsApp sales assistant. Its local simulator also follows the preference. The current storefront has product and checkout pages but no live AI chat widget or customer-chat endpoint, so there is no existing storefront conversation path to modify. The owner confirmed that this upgrade is limited to the existing chat channels; no new storefront widget is included. The owner's dashboard analytics/product-creation assistant is a separate controller; this business-customer preference does not alter that interface.
+The live customer conversation engine is the WhatsApp sales assistant. Its local simulator also follows the preference. The current storefront has product and checkout pages but no live AI chat widget or customer-chat endpoint, so there is no existing storefront conversation path to modify. The owner confirmed that this upgrade is limited to existing chat channels; no new storefront widget is included.
+
+The 31 December correction applies the same preference to the separate owner dashboard/full-chat controller and legacy owner WhatsApp assistant. Previously, the dashboard had no selector and its local fallback treated “How far my gee” as a generic account enquiry. It now recognizes that greeting, answers naturally in the selected language and preserves active product drafts. Native revenue, booking guidance, product-creation prompts and unavailable-provider replies also follow the preference; exact names, amounts and saved product fields are retained. Publishing still requires explicit confirmation.
+
+The owner controller reuses its existing twelve-message history and configured OpenAI model. Its history is scoped to the authenticated account and bounded by the source turn. Automatic language context remains separate for dashboard history, owner WhatsApp conversations and customer conversations; changing one conversation's language does not leak its text into another. Existing historical messages retain their original text. The existing owner personality and customer-configured tone are preserved. No additional model request or translation pass is introduced.
 
 ## Verification
 
 Automated tests use isolated SQLite databases, HTTP fakes and blocked stray requests. They cover all three preferences, persistence/validation, business isolation, legacy migration, fixed-language instructions, automatic switches, mixed text, source-turn boundaries, simulator replies, recommendations, stock, private-history redaction, order confirmation, payment links, verified amounts and support handoffs. Existing sales-assistant regression tests also cover delivery, templates, transport, worker fencing, consent and payment failures.
 
 Browser verification uses a disposable database and a separate local browser profile: 1440, 768, 390 and 320 pixel layouts; all three save/reload options; a second business with an independent preference; and dark mode. No provider calls or real customer messages are made. Screenshots and a machine-readable result are in `output/contactless-preview/ai-language-*`.
+
+For the dashboard correction, 144 focused regression tests pass with 1,754 assertions, covering owner chat and the existing sales-assistant channels. Fifteen of those tests exercise the new owner-language behavior, including all preferences, separate accounts, the screenshot greeting, automatic switching, existing-model instructions, draft preservation, exact revenue and product data, and the signed legacy owner WhatsApp webhook. Six browser layout cases cover the dashboard/full chat at 1440, 390 and 320 pixels. Save/reload, all three options, failed saves, light/dark mobile views and the exact screenshot greeting pass with no JavaScript errors or provider calls. Results are in `output/contactless-preview/dashboard-language-verification.json` and `dashboard-pidgin-*` screenshots.
 
 HTTP fixtures verify the integration contract, not live model fluency. Before production approval, review these representative conversations in staging with the existing configured model and a native Pidgin speaker:
 
@@ -63,4 +71,4 @@ The helper accepts only known preceding or already-installed runtime hashes and 
 
 On a failed file/view update, preceding runtime files are restored, compiled views are cleared and the installer releases its own worker lock. Additive schema and migration records are retained. A column without its migration record stops for review rather than attempting another ALTER or dropping data. The private settings snapshot is scoped to the table changed by this migration; it is not a substitute for the site's regular full database backups.
 
-Twelve disposable real-Laravel deployment scenarios pass with PHP subprocess functions disabled and HTTP requests blocked. They verify migration-before-runtime ordering, English/Pidgin backfill, saved-choice preservation on repeat runs, rollback with immediate retry, both deployment/worker locks, maintenance-state preservation, unknown/corrupt files, dependency/link guards and partial-schema refusal.
+Fourteen disposable real-Laravel deployment scenarios pass with PHP subprocess functions disabled and HTTP requests blocked. They verify migration-before-runtime ordering, English/Pidgin backfill, saved-choice preservation on repeat runs, rollback with immediate retry, both deployment/worker locks, maintenance-state preservation, unknown/corrupt files, dependency/link guards and partial-schema refusal. They also cover upgrading the initial customer-only language release without resetting saved preferences, and upgrading an older owner controller that did not yet include the native business-intent service. The cumulative installer checks and publishes 25 runtime/UI files.

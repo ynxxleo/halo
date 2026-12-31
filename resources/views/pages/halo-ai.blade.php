@@ -8,6 +8,7 @@
     <h2 id="workspace-title">Ask about your MyGee.</h2>
     <p class="workspace-intro">Ask about your page, create a product, or find your next opportunity to grow.</p>
     @unless($aiConfigured)<p class="ai-config-note">MyGee’s analysis service is temporarily unavailable. Account-aware answers remain available.</p>@endunless
+    @include('partials.account-ai-language')
     <div class="workspace-chat-log" data-ai-messages role="log" aria-label="Your conversation with MyGee" aria-live="polite" aria-relevant="additions">
         @forelse($messages as $message)
             <div class="message {{ $message->role==='user'?'user':'' }}">
@@ -20,7 +21,7 @@
             </div>
             @if(data_get($message->metadata,'action.url'))<a class="ai-action-card" href="{{ data_get($message->metadata,'action.url') }}"><span>↗</span><b>{{ data_get($message->metadata,'action.label') }}</b></a>@endif
         @empty
-            <div class="message"><span class="bot-face mygee-bot-mark">@include('partials.brand-mark')</span><div class="bubble ai-rich-text"><p>Hi {{ strtok(auth()->user()->name,' ') }}. It’s good to see you. What would you like to understand about your MyGee today?</p></div></div>
+            <div class="message"><span class="bot-face mygee-bot-mark">@include('partials.brand-mark')</span><div class="bubble ai-rich-text"><p>{{ app(\App\Services\AccountAssistantLanguage::class)->greeting(app(\App\Services\AccountAssistantLanguage::class)->preference(auth()->user()) === 'pcm' ? 'pcm' : 'en') }}</p></div></div>
         @endforelse
     </div>
     <form class="workspace-composer" data-account-ai-form>

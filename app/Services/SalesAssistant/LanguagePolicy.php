@@ -54,7 +54,7 @@ class LanguagePolicy
     }
 
     /** History is supplied newest first and must be scoped by the caller. */
-    public function forText(?string $preference, string $current, iterable $history = []): string
+    public function forText(?string $preference, string $current, iterable $history = [], string $fallback = 'en'): string
     {
         $preference = $this->preference($preference);
         if ($preference !== 'auto') {
@@ -69,7 +69,7 @@ class LanguagePolicy
             }
         }
 
-        return 'en';
+        return $fallback === 'pcm' ? 'pcm' : 'en';
     }
 
     /** A bounded, local hint for non-model replies; the model detects natural text itself. */
@@ -85,11 +85,11 @@ class LanguagePolicy
         if (preg_match('/\b(?:reply|respond|answer|speak|continue|use)\s+(?:to me\s+)?(?:in\s+)?english\b/u', $text)) {
             return 'en';
         }
-        if (preg_match('/\b(?:wetin|weti|abeg|dey|una|shey|sabi|wahala|naim)\b|\b(?:i|we|you|e|dem)\s+(?:no\s+(?:fit|wan|get|know)|wan\b)|\b(?:no be|how much be|make i|make we|fit you|you fit|i fit|we fit|na this|na that|na which)\b/u', $text)) {
+        if (preg_match('/\b(?:wetin|weti|abeg|dey|una|shey|sabi|wahala|naim)\b|\b(?:i|we|you|e|dem)\s+(?:no\s+(?:fit|wan|get|know)|wan\b|don\b)|\b(?:no be|how much be|how far|how body|make i|make we|fit you|you fit|i fit|we fit|na this|na that|na which)\b/u', $text)) {
             return 'pcm';
         }
         // Ambiguous short phrases such as “How much?” retain the preceding language.
-        if (preg_match_all('/[\pL]+/u', $text) >= 3 && preg_match('/\b(?:can you|could you|would you|please|what is|what are|how can|how do|do you|is there|are there|i want|i need|i would|i have|i am|this is|that is|show me|tell me|my order|my payment|the|your)\b/u', $text)) {
+        if (preg_match_all('/[\pL]+/u', $text) >= 3 && preg_match('/\b(?:can you|could you|would you|please|what is|what are|what did|what do|what have|how can|how do|how many|how much (?:did|do|does|have|has|is|was|will|would|can)|when did|where is|do you|is there|are there|i want|i need|i would|i have|i am|this is|that is|show me|show (?:recent|latest|newest|my|all)|(?:create|add|make|publish|list) (?:a|an|the|my|new)|tell me|my order|my payment|the|your)\b/u', $text)) {
             return 'en';
         }
 

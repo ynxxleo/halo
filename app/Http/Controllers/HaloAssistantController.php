@@ -12,6 +12,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\View\View;
 use App\Services\ProductCreationConversation;
 use App\Services\AccountBusinessIntents;
+use App\Services\AccountAssistantLanguage;
+use App\Services\SalesAssistant\LanguagePolicy;
+use App\Models\SalesAssistant\Settings;
 
 class HaloAssistantController extends Controller
 {
@@ -23,23 +26,34 @@ class HaloAssistantController extends Controller
         ]);
     }
 
-    public function message(Request $request,ProductCreationConversation $productConversation,AccountBusinessIntents $businessIntents):JsonResponse
+    public function language(Request $request)
+    {
+        $data=$request->validate(['language_preference'=>'required|string|in:en,pcm,auto']);
+        Settings::updateOrCreate(['user_id'=>$request->user()->id],$data);
+        return $request->expectsJson() ? response()->json($data) : back()->with('status','Reply language saved.');
+    }
+
+    public function message(Request $request,ProductCreationConversation $productConversation,AccountBusinessIntents $businessIntents,AccountAssistantLanguage $languages):JsonResponse
     {
         $data=$request->validate(['content'=>['required','string','max:3000']]);
         $user=$request->user();
-        HaloAssistantMessage::create(['user_id'=>$user->id,'role'=>'user','content'=>$data['content']]);
+        $source=HaloAssistantMessage::create(['user_id'=>$user->id,'role'=>'user','content'=>$data['content']]);
+        $history=$user->haloAssistantMessages()->where('id','<=',$source->id)->latest('id')->limit(12)->get()->reverse()->values();
+        $preference=$languages->preference($user);
+        $locale=$languages->locale($preference,$data['content'],$history);
+        $greeting=$languages->isGreeting($data['content'])?$languages->greeting($locale):null;
         $context=$this->accountContext($user);
         $isTransactionDocument=$this->isTransactionDocumentRequest($data['content']);
-        $businessAction=$isTransactionDocument?null:$businessIntents->handle($user,$data['content']);
-        $commerceAction=($businessAction||$isTransactionDocument)?null:$productConversation->handle($user,$data['content']);
-        $accountAction=($businessAction||$commerceAction||$isTransactionDocument)?null:$this->handleAccountAction($user,$data['content']);
+        $businessAction=($greeting||$isTransactionDocument)?null:$businessIntents->handle($user,$data['content'],$locale);
+        $commerceAction=($greeting||$businessAction||$isTransactionDocument)?null:$productConversation->handle($user,$data['content'],$locale);
+        $accountAction=($greeting||$businessAction||$commerceAction||$isTransactionDocument)?null:$this->handleAccountAction($user,$data['content'],$locale);
         $action=$businessAction['action']??$commerceAction['action']??null;
-        $reply=($businessAction['reply']??$commerceAction['reply']??null) ?? $accountAction
+        $reply=$greeting ?? ($businessAction['reply']??$commerceAction['reply']??null) ?? $accountAction
             ?? ($isTransactionDocument
-            ? 'Of course — I’ve prepared your complete transaction report as a CSV file. It includes only orders from your MyGee account, and you can open it in Excel or Google Sheets.'
-            : ($this->todaySalesReply($data['content'],$context) ?? $this->openAIReply($user,$data['content'],$context)));
+            ? ($locale==='pcm'?'I don prepare your complete transaction report as a CSV file. Na only orders from your MyGee account dey inside. You fit open am for Excel or Google Sheets.':'Of course — I’ve prepared your complete transaction report as a CSV file. It includes only orders from your MyGee account, and you can open it in Excel or Google Sheets.')
+            : ($this->todaySalesReply($data['content'],$context,$locale) ?? $this->openAIReply($user,$data['content'],$context,$preference,$locale,$history->map(fn($m)=>['role'=>$m->role,'content'=>$m->content])->all())));
         $reply=$this->addressAsMyGee($reply);
-        HaloAssistantMessage::create(['user_id'=>$user->id,'role'=>'assistant','content'=>$reply,'model'=>config('services.openai.model'),'metadata'=>['context_generated_at'=>now()->toIso8601String(),'action'=>$action]]);
+        HaloAssistantMessage::create(['user_id'=>$user->id,'role'=>'assistant','content'=>$reply,'model'=>config('services.openai.model'),'metadata'=>['context_generated_at'=>now()->toIso8601String(),'action'=>$action,'language'=>$locale,'language_preference'=>$preference]]);
         return response()->json(['reply'=>$reply,'action'=>$action,'attachment'=>$isTransactionDocument?[
             'url'=>route('halo-ai.transactions'),
             'label'=>'Download transaction report',
@@ -98,14 +112,14 @@ class HaloAssistantController extends Controller
         ];
     }
 
-    private function handleAccountAction($user,string $question):?string
+    private function handleAccountAction($user,string $question,string $locale='en'):?string
     {
         if(!preg_match('/\b(?:change|update|set|replace)\s+(?:my\s+)?(x|twitter|instagram|tiktok|linkedin|youtube|facebook)(?:\s+(?:profile|account))?\s+link\s+(?:to|as)\s+(https?:\/\/\S+)/i',$question,$matches))return null;
         $platform=strtolower($matches[1]);
         $platform=$platform==='twitter'?'x':$platform;
         $url=rtrim($matches[2]," \t\n\r\0\x0B.,;!?)]}");
         if(!filter_var($url,FILTER_VALIDATE_URL)||!in_array(parse_url($url,PHP_URL_SCHEME),['http','https'],true)){
-            return 'I couldn’t update that link because the URL does not look valid. Please send the full address beginning with `https://`.';
+            return $locale==='pcm'?'I no fit update that link because the address no look correct. Send the full address wey start with `https://`.':'I couldn’t update that link because the URL does not look valid. Please send the full address beginning with `https://`.';
         }
         $profile=$user->profile;
         $socials=$profile->socials??[];
@@ -113,16 +127,23 @@ class HaloAssistantController extends Controller
         $socials[$platform]=$url;
         $profile->update(['socials'=>$socials]);
         $label=['x'=>'X / Twitter','linkedin'=>'LinkedIn','tiktok'=>'TikTok','youtube'=>'YouTube','facebook'=>'Facebook','instagram'=>'Instagram'][$platform];
+        if($locale==='pcm')return $previous ? "I don update your **{$label} link** from `{$previous}` to `{$url}`. The change don show anywhere your social accounts dey." : "I don add `{$url}` as your **{$label} link**. The change don show anywhere your social accounts dey.";
         return $previous
             ? "Done — I updated your **{$label} link** from `{$previous}` to `{$url}`. The change is now live anywhere your social accounts are shown."
             : "Done — I added `{$url}` as your **{$label} link**. The change is now live anywhere your social accounts are shown.";
     }
 
-    private function todaySalesReply(string $question,array $context):?string
+    private function todaySalesReply(string $question,array $context,string $locale='en'):?string
     {
         $q=strtolower($question);
         if(!str_contains($q,'today')||(!str_contains($q,'sale')&&!str_contains($q,'order')&&!str_contains($q,'made')))return null;
         $today=$context['today'];
+        if($locale==='pcm'){
+            if($today['orders']===0)return 'You never receive any order today. Your paid revenue for today na **₦0**. New order records go show when dem arrive.';
+            $reply='You receive **'.number_format($today['orders']).' orders today**.\n\n- **Paid:** '.number_format($today['paid_orders']).' orders, total **₦'.number_format($today['paid_revenue_ngn']).'**';
+            if($today['pending_orders']>0)$reply.="\n- **Pending:** ".number_format($today['pending_orders']).' orders, total **₦'.number_format($today['pending_revenue_ngn']).'**';
+            return str_replace('\\n',"\n",$reply);
+        }
         if($today['orders']===0)return "You haven’t received any orders today yet. Your paid revenue for today is **₦0**. I’ll use new order records as soon as they arrive.";
         $summary="Yes — you received **".number_format($today['orders'])." ".str('order')->plural($today['orders'])." today**.";
         $details=[];
@@ -131,14 +152,13 @@ class HaloAssistantController extends Controller
         return $summary."\n\n- ".implode("\n- ",$details);
     }
 
-    private function openAIReply($user,string $question,array $context):string
+    private function openAIReply($user,string $question,array $context,string $preference='en',string $locale='en',array $history=[]):string
     {
-        if(!config('services.openai.key'))return $this->localReply($question,$context);
-        $history=$user->haloAssistantMessages()->latest('id')->limit(12)->get()->reverse()->map(fn($m)=>['role'=>$m->role,'content'=>$m->content])->values()->all();
+        if(!config('services.openai.key'))return $this->localReply($question,$context,$locale);
         try{
             $response=Http::withToken(config('services.openai.key'))->acceptJson()->timeout(45)->retry(2,500)->post('https://api.openai.com/v1/responses',[
                 'model'=>config('services.openai.model','gpt-5.6-luna'),
-                'instructions'=>'You are MyGee, a warm, capable and thoughtful assistant for creator businesses. Speak naturally, politely, and with quiet confidence—never robotic or overly enthusiastic. Address the user warmly as “my gee”, rather than by their first name. Use this address once per reply, naturally within the answer; for example, “You’ve made ₦31,000, my gee.” Keep it out of product names, amounts, labels, links and structured data. Answer account questions only from the supplied account snapshot; never invent revenue, sales, customers, or performance. Clearly distinguish account facts from recommendations. For growth questions, give practical, ethical experiments tailored to the available data and never promise virality. Use Nigerian naira for money. Keep private data private. If a request is unclear, ask one helpful follow-up question. Keep answers easy to scan and usually under 250 words. Format longer answers in clean Markdown: begin with one short summary sentence, use short headings only when helpful, put each numbered or bulleted item on its own line, leave a blank line between sections, and never place an entire list in one paragraph. Do not use tables unless the user asks for one.',
+                'instructions'=>'You are MyGee, a warm, capable and thoughtful assistant for creator businesses. Speak naturally, politely, and with quiet confidence—never robotic or overly enthusiastic. Address the user warmly as “my gee”, rather than by their first name. Use this address once per reply, naturally within the answer; for example, “You’ve made ₦31,000, my gee.” Keep it out of product names, amounts, labels, links and structured data. Answer account questions only from the supplied account snapshot; never invent revenue, sales, customers, or performance. Clearly distinguish account facts from recommendations. For growth questions, give practical, ethical experiments tailored to the available data and never promise virality. Use Nigerian naira for money. Keep private data private. If a request is unclear, ask one helpful follow-up question. Keep answers easy to scan and usually under 250 words. Format longer answers in clean Markdown: begin with one short summary sentence, use short headings only when helpful, put each numbered or bulleted item on its own line, leave a blank line between sections, and never place an entire list in one paragraph. Do not use tables unless the user asks for one. '.app(LanguagePolicy::class)->instructions($preference,$locale),
                 'input'=>array_merge([['role'=>'developer','content'=>'Current account snapshot: '.json_encode($context)]],$history),
                 'reasoning'=>['effort'=>'low'],'text'=>['verbosity'=>'medium'],
                 'safety_identifier'=>hash('sha256','halo-user-'.$user->id),
@@ -148,7 +168,7 @@ class HaloAssistantController extends Controller
         }catch(\Throwable $exception){
             Log::warning('MyGee AI request failed',['user_id'=>$user->id,'error'=>$exception->getMessage()]);
         }
-        return 'I’m sorry — I couldn’t reach my full analysis service just now. I can still help with your live MyGee data: '.$this->localReply($question,$context);
+        return ($locale==='pcm'?'I no fit reach my full analysis service now. I still fit help with your recorded MyGee data: ':'I’m sorry — I couldn’t reach my full analysis service just now. I can still help with your live MyGee data: ').$this->localReply($question,$context,$locale);
     }
 
     private function addressAsMyGee(string $reply):string
@@ -177,9 +197,15 @@ class HaloAssistantController extends Controller
             &&(str_contains($q,'document')||str_contains($q,'report')||str_contains($q,'export')||str_contains($q,'download'));
     }
 
-    private function localReply(string $question,array $c):string
+    private function localReply(string $question,array $c,string $locale='en'):string
     {
         $q=strtolower($question);
+        if($locale==='pcm'){
+            if(str_contains($q,'made')||str_contains($q,'revenue')||str_contains($q,'earn')||str_contains($q,'don make'))return 'You don make ₦'.number_format($c['paid_revenue_ngn']).' in paid revenue, my gee. You still get ₦'.number_format($c['pending_revenue_ngn']).' wey payment never complete across '.number_format($c['orders']).' orders.';
+            if(str_contains($q,'sold')||str_contains($q,'top product'))return $c['top_product']?'Your product wey sell pass na '.$c['top_product']['name'].', with '.number_format($c['top_product']['units']).' units and ₦'.number_format($c['top_product']['revenue_ngn']).' in recorded revenue.':'You never get enough order records to know which product sell pass.';
+            if(str_contains($q,'viral')||str_contains($q,'grow'))return 'Nobody fit guarantee virality. With your current '.number_format($c['profile_views']).' views and '.number_format($c['link_clicks']).' clicks, try one clear message, post consistently, put your strongest product or link first, and compare your click rate every week.';
+            return 'I fit help with your MyGee account, my gee. You get '.number_format($c['profile_views']).' profile views, '.number_format($c['link_clicks']).' link clicks, '.number_format($c['subscribers']).' subscribers and '.number_format($c['orders']).' orders. Wetin you wan check: revenue, products, audience, links or Contactless taps?';
+        }
         if(str_contains($q,'made')||str_contains($q,'revenue')||str_contains($q,'earn'))return 'You’ve made ₦'.number_format($c['paid_revenue_ngn']).' in paid revenue, my gee. You also have ₦'.number_format($c['pending_revenue_ngn']).' pending across '.number_format($c['orders']).' orders.';
         if(str_contains($q,'sold')||str_contains($q,'top product'))return $c['top_product']?'Your most-sold product is '.$c['top_product']['name'].' with '.number_format($c['top_product']['units']).' units and ₦'.number_format($c['top_product']['revenue_ngn']).' in recorded revenue.':'You do not have enough order data to identify a most-sold product yet.';
         if(str_contains($q,'viral')||str_contains($q,'grow'))return 'No one can guarantee virality. Based on your current '.number_format($c['profile_views']).' views and '.number_format($c['link_clicks']).' clicks, test one clear content promise, publish consistently, lead with your strongest product or link, and compare click rate weekly.';

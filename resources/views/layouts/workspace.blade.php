@@ -69,7 +69,7 @@
     </main>
 </div>
 <div class="workspace-toast" role="status" aria-live="polite" data-workspace-toast></div>
-@if($workspaceChat)<script src="/js/halo-ai.js?v=mygee-1"></script>@endif
+@if($workspaceChat)<script src="/js/halo-ai.js?v=mygee-language-20261231"></script>@endif
 <script src="/js/theme.js?v=auth-2"></script>
 <script src="/js/dashboard.js?v=workspace-2"></script>
 @if($workspaceSection)<script src="/js/workspace-pages.js?v=sections-1"></script>@endif
